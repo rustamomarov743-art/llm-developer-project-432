@@ -1,0 +1,27 @@
+[tools]
+python = "3.12"
+uv = "latest"
+
+[tasks.install]
+run = "uv sync --locked"
+
+[tasks.test]
+run = "uv run pytest"
+
+[tasks.lint]
+run = "uv run ruff check . && uv run ruff format --check ."
+
+[tasks.migrate]
+run = "uv run python -m app.core.migrate"
+
+[tasks.api]
+run = "uv run uvicorn app.main:app --reload --port 8000"
+
+[tasks.infra]
+run = "docker compose up -d"
+
+[tasks.ps]
+run = "docker compose ps"
+
+[tasks.down]
+run = "docker compose down"
