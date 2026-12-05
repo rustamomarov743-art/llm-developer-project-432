@@ -14,3 +14,7 @@ def setup_logging() -> None:
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.INFO),
     )
+
+
+def get_logger(*args, **kwargs):
+    return structlog.get_logger(*args, **kwargs)

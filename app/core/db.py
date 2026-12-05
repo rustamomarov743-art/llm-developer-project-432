@@ -20,6 +20,7 @@ def open_pool() -> None:
         max_size=settings.db_pool_max_size,
         timeout=settings.db_connection_timeout,
         open=False,
+        kwargs={"autocommit": True},
     )
     _pool.open(wait=False)
 
@@ -41,5 +42,7 @@ def pool() -> ConnectionPool:
 
 @contextmanager
 def connection() -> Iterator[Connection]:
+    if _pool is None:
+        open_pool()
     with pool().connection() as conn:
         yield conn

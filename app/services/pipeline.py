@@ -7,14 +7,28 @@ from pydantic import ValidationError
 
 from app.agents.prompts import (
     card_repair_prompt,
+    critic_agent,
     extraction_prompt,
+    extractor_agent,
     field_repair_prompt,
     generation_prompt,
     review_prompt,
 )
-from app.schemas.cards import GeneratedProductCard, ProductCard
-from app.services.json_utils import JSONExtractionError, extract_json_object
+from app.llm.client import run_agent
+from app.schemas.cards import (
+    CardDraft,
+    CritiqueReport,
+    GeneratedProductCard,
+    ProductCard,
+    SupplierFacts,
+)
+from app.services.json_utils import (
+    JSONExtractionError,
+    extract_json_object,
+    parse_llm_json,
+)
 from app.services.security import SecurityService, merge_security_reports
+from app.services.structured import confidence_gate, validate_or_retry
 
 FIELD_REPAIR_SCHEMA = {
     "type": "object",
@@ -166,3 +180,55 @@ class CardPipeline:
                 return PipelineResult(card, review, revision_count, security_report)
             revision_count += 1
             card = await self.generate(facts, card, review.comments)
+
+
+async def extract(supplier_text: str) -> SupplierFacts:
+    output = await run_agent(extractor_agent, supplier_text)
+    if isinstance(output, SupplierFacts):
+        return output
+    return SupplierFacts.model_validate(parse_llm_json(output))
+
+
+async def generate(
+    facts: SupplierFacts, feedback: list[str] | None = None
+) -> CardDraft:
+    prompt = "Факты о товаре:\n" + facts.model_dump_json(indent=2)
+    prefix = ""
+    if feedback:
+        prefix = (
+            "Замечания критика, учти:\n"
+            + "\n".join(f"- {issue}" for issue in feedback)
+            + "\n\n"
+        )
+    return await validate_or_retry(prompt, feedback_prefix=prefix)
+
+
+async def critique(facts: SupplierFacts, draft: CardDraft) -> CritiqueReport:
+    prompt = (
+        "Факты о товаре:\n"
+        + facts.model_dump_json(indent=2)
+        + "\n\nЧерновик карточки для проверки:\n"
+        + draft.model_dump_json(indent=2)
+    )
+    output = await run_agent(critic_agent, prompt)
+    if isinstance(output, CritiqueReport):
+        return output
+    return CritiqueReport.model_validate(parse_llm_json(output))
+
+
+async def run_pipeline(supplier_text: str, max_attempts: int = 3):
+    facts = await extract(supplier_text)
+    feedback: list[str] = []
+    attempts = 0
+    draft = None
+    verdict = "rejected"
+    while attempts < max_attempts:
+        attempts += 1
+        draft = await generate(facts, feedback or None)
+        report = await critique(facts, draft)
+        if report.verdict == "approve":
+            verdict = "approved"
+            break
+        feedback = report.issues
+    status = confidence_gate(draft) if verdict == "approved" and draft else "rejected"
+    return draft, attempts, verdict, status

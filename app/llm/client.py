@@ -7,7 +7,7 @@ from uuid import UUID
 import structlog
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
-from app.core.config import Settings
+from app.core.config import Settings, settings
 from app.llm.cost import calculate_cost
 from app.repositories.llm_calls import LLMCallsRepository
 
@@ -172,3 +172,56 @@ class LLMClient:
                 await asyncio.sleep(random.uniform(0, delay_cap))
 
         raise RuntimeError("unreachable")
+
+
+Runner = None
+
+
+def setup_llm() -> None:
+    return None
+
+
+def _retryable(error: Exception) -> bool:
+    if isinstance(error, (APIConnectionError, APITimeoutError)):
+        return True
+    if isinstance(error, APIStatusError):
+        return error.status_code == 429 or error.status_code >= 500
+    return False
+
+
+def _log_call(agent, result, started: float) -> None:
+    logger.info(
+        "llm_agent_succeeded",
+        agent=agent.name,
+        duration_seconds=time.monotonic() - started,
+    )
+
+
+def _log_failure(agent, error: Exception, started: float, attempt: int) -> None:
+    logger.warning(
+        "llm_agent_failed",
+        agent=agent.name,
+        attempt=attempt,
+        duration_seconds=time.monotonic() - started,
+        error_type=type(error).__name__,
+    )
+
+
+async def run_agent(agent, prompt: str):
+    if Runner is None:
+        raise RuntimeError("Agent runner is not configured")
+    setup_llm()
+    for attempt in range(1, settings.llm_max_retries + 1):
+        started = time.monotonic()
+        try:
+            result = await asyncio.wait_for(
+                Runner.run(agent, prompt), timeout=settings.llm_timeout_s
+            )
+            _log_call(agent, result, started)
+            return result.final_output
+        except Exception as error:
+            if attempt == settings.llm_max_retries or not _retryable(error):
+                _log_failure(agent, error, started, attempt)
+                raise
+            delay = min(2**attempt * 0.5, 8.0) * (1 + random.random() * 0.25)
+            await asyncio.sleep(delay)

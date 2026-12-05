@@ -39,3 +39,7 @@ def extract_json_object(response: str) -> dict:
             start = response.find("{", start + 1)
 
     raise JSONExtractionError("Model response does not contain a valid JSON object")
+
+
+LLMJsonError = JSONExtractionError
+parse_llm_json = extract_json_object

@@ -68,10 +68,10 @@ def _filters(
             params.append(value)
     if filters.document_id is not None:
         clauses.append(f"{alias}.document_id = %s")
-        params.append(filters.document_id)
+        params.append(str(filters.document_id))
     if filters.document_ids:
         clauses.append(f"{alias}.document_id = ANY(%s)")
-        params.append(list(filters.document_ids))
+        params.append([str(item) for item in filters.document_ids])
     if filters.page is not None:
         clauses.append(f"{alias}.page = %s")
         params.append(filters.page)
@@ -93,7 +93,7 @@ class FragmentsRepository:
                 FROM document_fragments
                 WHERE id = ANY(%s)
                 """,
-                (fragment_ids,),
+                ([str(item) for item in fragment_ids],),
             ).fetchall()
         fragments = [CitedFragment(**row) for row in rows]
         return {fragment.fragment_id: fragment for fragment in fragments}
@@ -109,7 +109,7 @@ class FragmentsRepository:
                 WHERE f.document_id = ANY(%s)
                 ORDER BY f.document_id, f.position
                 """,
-                (list(document_ids),),
+                ([str(item) for item in document_ids],),
             ).fetchall()
         return [SearchResult(**row) for row in rows]
 
@@ -119,7 +119,7 @@ class FragmentsRepository:
         with connection() as conn, conn.cursor() as cursor:
             rows = cursor.execute(
                 "SELECT id FROM document_fragments WHERE id = ANY(%s)",
-                (fragment_ids,),
+                ([str(item) for item in fragment_ids],),
             ).fetchall()
         return {row[0] for row in rows}
 
@@ -130,7 +130,7 @@ class FragmentsRepository:
         params: list[object] = [model_name]
         if document_id is not None:
             clauses.append("document_id = %s")
-            params.append(document_id)
+            params.append(str(document_id))
         with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
             rows = cursor.execute(
                 f"""
@@ -156,7 +156,7 @@ class FragmentsRepository:
                 WHERE id = %s
                 """,
                 [
-                    (_vector_literal(vector), model_name, fragment_id)
+                    (_vector_literal(vector), model_name, str(fragment_id))
                     for fragment_id, vector in embeddings
                 ],
             )
@@ -178,7 +178,7 @@ class FragmentsRepository:
                         )
                   )
                 """,
-                (document_id, model_name),
+                (str(document_id), model_name),
             )
 
     def search_vector(

@@ -22,6 +22,8 @@ class Document:
     created_at: datetime
     updated_at: datetime
     fragment_count: int
+    filename: str | None = None
+    kind: str | None = None
 
 
 class DocumentsRepository:
@@ -40,7 +42,7 @@ class DocumentsRepository:
                     RETURNING *
                     """,
                     (
-                        document_id,
+                        str(document_id),
                         content_hash,
                         original_filename,
                         storage_path,
@@ -77,7 +79,7 @@ class DocumentsRepository:
                 WHERE d.id = %s
                 GROUP BY d.id
                 """,
-                (document_id,),
+                (str(document_id),),
             ).fetchone()
         return Document(**row) if row is not None else None
 
@@ -92,7 +94,7 @@ class DocumentsRepository:
                 WHERE id = %s
                 RETURNING id
                 """,
-                (status, error, document_id),
+                (status, error, str(document_id)),
             ).fetchone()
         if row is None:
             raise ValueError(f"Document {document_id} does not exist")
@@ -101,10 +103,10 @@ class DocumentsRepository:
         return document
 
     def replace_fragments(self, document_id: UUID, fragments: list[Fragment]) -> None:
-        with connection() as conn, conn.cursor() as cursor:
+        with connection() as conn, conn.transaction(), conn.cursor() as cursor:
             cursor.execute(
                 "DELETE FROM document_fragments WHERE document_id = %s",
-                (document_id,),
+                (str(document_id),),
             )
             cursor.executemany(
                 """
@@ -115,8 +117,8 @@ class DocumentsRepository:
                 """,
                 [
                     (
-                        uuid.uuid4(),
-                        document_id,
+                        str(uuid.uuid4()),
+                        str(document_id),
                         fragment.position,
                         fragment.text,
                         fragment.page,
@@ -134,7 +136,7 @@ class DocumentsRepository:
                 WHERE id = %s
                 RETURNING id
                 """,
-                (document_id,),
+                (str(document_id),),
             ).fetchone()
         if row is None:
             raise ValueError(f"Document {document_id} does not exist")
@@ -148,6 +150,17 @@ class DocumentsRepository:
                 WHERE document_id = %s
                 ORDER BY position
                 """,
-                (document_id,),
+                (str(document_id),),
             ).fetchall()
         return [Fragment(**row) for row in rows]
+
+
+def mark_chunks_suspicious(conn, chunk_ids: list[str]) -> int:
+    if not chunk_ids:
+        return 0
+    with conn.cursor() as cursor:
+        cursor.execute(
+            "UPDATE chunks SET suspicious = TRUE WHERE id = ANY(%s)",
+            (list(chunk_ids),),
+        )
+        return cursor.rowcount

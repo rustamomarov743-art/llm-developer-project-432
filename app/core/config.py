@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     llm_retry_initial_delay_seconds: float = 0.5
     llm_retry_max_delay_seconds: float = 4.0
     card_confidence_threshold: float = Field(default=0.7, ge=0, le=1)
+    confidence_human_threshold: float = Field(default=0.5, ge=0, le=1)
+    card_title_max_len: int = Field(default=60, gt=0)
+    max_fix_attempts: int = Field(default=2, ge=0)
+    max_pipeline_rounds: int = Field(default=3, gt=0)
+    suspicious_chunk_limit: int = Field(default=2, ge=0)
+    source_coverage_threshold: float = Field(default=0.8, ge=0, le=1)
     temporal_address: str = "localhost:7233"
     temporal_namespace: str = "default"
     temporal_task_queue: str = "product-card-generator"
@@ -44,6 +50,30 @@ class Settings(BaseSettings):
     generation_context_max_chars: int = Field(default=12_000, gt=0)
     generation_search_limit: int = Field(default=20, ge=1, le=50)
     security_injection_threshold: float = Field(default=0.5, gt=0, le=1)
+
+    @property
+    def temporal_host(self) -> str:
+        return self.temporal_address
+
+    @property
+    def embed_dim(self) -> int:
+        return self.embedding_dimension
+
+    @property
+    def context_char_limit(self) -> int:
+        return self.generation_context_max_chars
+
+    @property
+    def llm_max_retries(self) -> int:
+        return self.llm_max_attempts
+
+    @property
+    def llm_timeout_s(self) -> float:
+        return self.llm_timeout_seconds
+
+    @property
+    def llm_model_cheap(self) -> str:
+        return self.llm_utility_model
 
 
 settings = Settings()

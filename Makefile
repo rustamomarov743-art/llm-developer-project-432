@@ -2,6 +2,7 @@
 
 setup:
 	uv sync --frozen
+	uv run python -m app.core.migrate
 
 test:
 	uv run pytest
