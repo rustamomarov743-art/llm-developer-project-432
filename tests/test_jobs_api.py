@@ -14,7 +14,13 @@ class JobsRepositoryStub:
     def __init__(self) -> None:
         self.jobs: dict[str, Job] = {}
 
-    def create_or_get(self, idempotency_key: str, text: str) -> Job:
+    def create_or_get(
+        self,
+        idempotency_key: str,
+        text: str | None = None,
+        document_ids: list[uuid.UUID] | None = None,
+        hint: str | None = None,
+    ) -> Job:
         if idempotency_key not in self.jobs:
             job_id = uuid.uuid4()
             now = datetime.now(UTC)
@@ -22,8 +28,10 @@ class JobsRepositoryStub:
                 id=job_id,
                 idempotency_key=idempotency_key,
                 request_hash="hash",
-                input_text=text,
+                input_text=text or "",
                 workflow_id=f"job-{job_id}",
+                document_ids=document_ids or [],
+                hint=hint,
                 status="pending",
                 result=None,
                 review_comments=[],
@@ -48,11 +56,13 @@ class JobsRepositoryStub:
 class TemporalStub:
     def __init__(self) -> None:
         self.workflow_ids: list[str] = []
+        self.arguments: list[list] = []
 
     async def start_workflow(self, workflow, *, args, id, task_queue) -> None:
         if id in self.workflow_ids:
             raise WorkflowAlreadyStartedError(id, "CardGenerationWorkflow")
         self.workflow_ids.append(id)
+        self.arguments.append(args)
 
 
 def test_async_creation_is_idempotent() -> None:
@@ -74,6 +84,31 @@ def test_async_creation_is_idempotent() -> None:
     assert second.status_code == 202
     assert second.json() == first.json()
     assert len(temporal.workflow_ids) == 1
+
+
+def test_document_job_creation_passes_document_ids_and_hint() -> None:
+    repository = JobsRepositoryStub()
+    temporal = TemporalStub()
+    app.dependency_overrides[get_jobs_repository] = lambda: repository
+    app.dependency_overrides[get_temporal] = lambda: temporal
+    document_id = uuid.uuid4()
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/jobs",
+            json={"document_ids": [str(document_id)], "hint": "Чайник KTL-1700"},
+            headers={"Idempotency-Key": "documents-1"},
+        )
+
+    app.dependency_overrides.clear()
+    assert response.status_code == 202
+    job = next(iter(repository.jobs.values()))
+    assert job.input_text == ""
+    assert job.document_ids == [document_id]
+    assert job.hint == "Чайник KTL-1700"
+    assert temporal.arguments == [
+        [str(job.id), "", [str(document_id)], "Чайник KTL-1700"]
+    ]
 
 
 def test_get_job_returns_current_state() -> None:
@@ -105,7 +140,7 @@ def test_get_job_returns_current_state() -> None:
 
 def test_same_key_with_different_text_returns_conflict() -> None:
     class ConflictingRepository(JobsRepositoryStub):
-        def create_or_get(self, idempotency_key: str, text: str) -> Job:
+        def create_or_get(self, idempotency_key: str, text: str, **kwargs) -> Job:
             raise IdempotencyConflictError(idempotency_key)
 
     temporal = TemporalStub()

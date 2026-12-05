@@ -1,4 +1,13 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from uuid import UUID
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 
 class ContractModel(BaseModel):
@@ -12,6 +21,21 @@ class SEOBlock(ContractModel):
 
 
 class CardSource(ContractModel):
+    fragment_id: UUID | None = None
+    document: str
+    page: int | None = Field(default=None, ge=1)
+    quote: str
+
+    @model_serializer(mode="wrap")
+    def omit_empty_fragment_id(self, handler) -> dict:
+        data = handler(self)
+        if data.get("fragment_id") is None:
+            data.pop("fragment_id", None)
+        return data
+
+
+class GeneratedCardSource(ContractModel):
+    source_id: str = Field(pattern=r"^S[1-9][0-9]*$")
     document: str
     page: int | None = Field(default=None, ge=1)
     quote: str
@@ -39,4 +63,10 @@ class ProductCard(ContractModel):
         if overlap:
             names = ", ".join(sorted(overlap))
             raise ValueError(f"Fields cannot be present and missing at once: {names}")
+        if self.missing_fields and self.confidence == 1:
+            raise ValueError("A card with missing fields cannot have confidence 1")
         return self
+
+
+class GeneratedProductCard(ProductCard):
+    sources: list[GeneratedCardSource]

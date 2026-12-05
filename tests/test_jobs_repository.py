@@ -72,6 +72,22 @@ def test_create_and_get_job(jobs_database: None) -> None:
     assert loaded == created
 
 
+def test_create_document_job_persists_documents_and_hint(jobs_database: None) -> None:
+    repository = JobsRepository()
+    document_id = uuid.uuid4()
+
+    created = repository.create_or_get(
+        "documents-request-1",
+        document_ids=[document_id],
+        hint="Чайник KTL-1700",
+    )
+
+    assert created.input_text == ""
+    assert created.document_ids == [document_id]
+    assert created.hint == "Чайник KTL-1700"
+    assert repository.get(created.id) == created
+
+
 def test_same_idempotency_key_returns_original_job(jobs_database: None) -> None:
     repository = JobsRepository()
 

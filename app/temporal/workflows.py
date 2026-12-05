@@ -5,7 +5,10 @@ from temporalio.common import RetryPolicy
 from temporalio.exceptions import ActivityError, ApplicationError
 
 with workflow.unsafe.imports_passed_through():
+    from app.agents.prompts import grounded_facts
+    from app.services.generation_context import GenerationContext, cited_sources_text
     from app.services.pipeline import ReviewResult
+    from app.services.source_resolution import SourceResolution, card_for_model_review
     from app.temporal import activities
 
 
@@ -69,8 +72,16 @@ class CardGenerationWorkflow:
         self._decision: str | None = None
 
     @workflow.run
-    async def run(self, job_id: str, text: str) -> str:
+    async def run(
+        self,
+        job_id: str,
+        text: str,
+        document_ids: list[str] | None = None,
+        hint: str | None = None,
+    ) -> str:
         try:
+            if document_ids:
+                return await self._run_grounded(job_id, document_ids, hint)
             return await self._run(job_id, text)
         except Exception:
             self._state = "failed"
@@ -152,6 +163,155 @@ class CardGenerationWorkflow:
                 start_to_close_timeout=model_timeout,
                 retry_policy=retry,
             )
+
+        self._state = "awaiting_confirmation"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state, card, review.comments, None, revision_count],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        await workflow.wait_condition(lambda: self._decision is not None)
+
+        self._state = "completed" if self._decision == "confirm" else "rejected"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        return self._state
+
+    async def _run_grounded(
+        self, job_id: str, document_ids: list[str], hint: str | None
+    ) -> str:
+        retry = RetryPolicy(
+            maximum_attempts=3,
+            initial_interval=timedelta(seconds=1),
+            maximum_interval=timedelta(seconds=30),
+            non_retryable_error_types=[
+                "NonRetryableLLMError",
+                "DocumentProcessingError",
+            ],
+        )
+        status_timeout = timedelta(seconds=30)
+        model_timeout = timedelta(minutes=10)
+
+        self._state = "parsing"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        await workflow.execute_activity(
+            activities.parse_documents,
+            document_ids,
+            start_to_close_timeout=timedelta(minutes=5),
+            retry_policy=retry,
+        )
+
+        self._state = "indexing"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        await workflow.execute_activity(
+            activities.index_documents,
+            document_ids,
+            start_to_close_timeout=timedelta(minutes=30),
+            retry_policy=retry,
+        )
+
+        self._state = "searching"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        context: GenerationContext = await workflow.execute_activity(
+            activities.search_generation_context,
+            args=[document_ids, hint],
+            start_to_close_timeout=timedelta(minutes=5),
+            retry_policy=retry,
+        )
+
+        self._state = "extracting"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        extracted_facts = await workflow.execute_activity(
+            activities.extract_facts,
+            context.text,
+            start_to_close_timeout=model_timeout,
+            retry_policy=retry,
+        )
+        facts = grounded_facts(context.text, extracted_facts)
+
+        current_card: dict | None = None
+        comments: list[str] = []
+        revision_count = 0
+        while True:
+            self._state = "generating"
+            await workflow.execute_activity(
+                activities.update_job_status,
+                args=[job_id, self._state],
+                start_to_close_timeout=status_timeout,
+                retry_policy=retry,
+            )
+            card = await workflow.execute_activity(
+                activities.generate_card,
+                args=[facts, current_card, comments, True],
+                start_to_close_timeout=model_timeout,
+                retry_policy=retry,
+            )
+
+            self._state = "reviewing"
+            await workflow.execute_activity(
+                activities.update_job_status,
+                args=[job_id, self._state],
+                start_to_close_timeout=status_timeout,
+                retry_policy=retry,
+            )
+            resolution: SourceResolution = await workflow.execute_activity(
+                activities.resolve_card_sources,
+                args=[card, context],
+                start_to_close_timeout=status_timeout,
+                retry_policy=retry,
+            )
+            card = resolution.card
+            if resolution.errors:
+                source_errors = resolution.errors
+            else:
+                source_errors = await workflow.execute_activity(
+                    activities.validate_card_sources,
+                    args=[card, context],
+                    start_to_close_timeout=status_timeout,
+                    retry_policy=retry,
+                )
+            if source_errors:
+                review = ReviewResult(decision="rework", comments=source_errors)
+            else:
+                review = await workflow.execute_activity(
+                    activities.review_card,
+                    args=[
+                        cited_sources_text(card, context),
+                        card_for_model_review(card, context),
+                    ],
+                    start_to_close_timeout=model_timeout,
+                    retry_policy=retry,
+                )
+            if review.decision == "approved" or revision_count == 3:
+                break
+            revision_count += 1
+            current_card = card
+            comments = review.comments
 
         self._state = "awaiting_confirmation"
         await workflow.execute_activity(

@@ -33,6 +33,7 @@ async def generate(
     pipeline: Annotated[CardPipeline, Depends(get_pipeline)],
 ) -> PipelineResult:
     try:
+        assert request.text is not None
         return await pipeline.run(request.text)
     except LLMTimeoutError:
         raise HTTPException(504, "Model request timed out") from None

@@ -109,6 +109,30 @@ def test_pipeline_extracts_card_json(decorate) -> None:
     assert card == payload
 
 
+def test_grounded_generation_uses_aliases_instead_of_uuid() -> None:
+    payload = valid_card_payload(
+        sources=[
+            {
+                "source_id": "S1",
+                "document": "kettle_manual.pdf",
+                "page": 1,
+                "quote": "Объём: 1 л",
+            }
+        ]
+    )
+    llm = FakeLLM([json.dumps(payload, ensure_ascii=False)])
+
+    card = asyncio.run(CardPipeline(llm).generate("Факты", use_source_aliases=True))
+
+    assert card == payload
+    source_schema = llm.schemas[0]["$defs"]["GeneratedCardSource"]
+    assert "source_id" in source_schema["required"]
+    assert "fragment_id" not in source_schema["properties"]
+    assert "Гарантия" in llm.prompts[0]
+    assert "Страна-производитель" in llm.prompts[0]
+    assert "missing_fields" in llm.prompts[0]
+
+
 def test_pipeline_repairs_malformed_json_with_error_feedback() -> None:
     payload = valid_card_payload()
     llm = FakeLLM(["не JSON", json.dumps(payload, ensure_ascii=False)])

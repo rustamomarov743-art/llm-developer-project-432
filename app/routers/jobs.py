@@ -31,7 +31,12 @@ async def create_job(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1)],
 ) -> JobCreateResponse:
     try:
-        job = repository.create_or_get(idempotency_key, request.text)
+        job = repository.create_or_get(
+            idempotency_key,
+            request.text,
+            document_ids=request.document_ids,
+            hint=request.hint,
+        )
     except IdempotencyConflictError:
         raise HTTPException(
             409, "Idempotency key belongs to a different request"
@@ -40,7 +45,12 @@ async def create_job(
     try:
         await temporal.start_workflow(
             CardGenerationWorkflow.run,
-            args=[str(job.id), job.input_text],
+            args=[
+                str(job.id),
+                job.input_text,
+                [str(document_id) for document_id in job.document_ids] or None,
+                job.hint,
+            ],
             id=job.workflow_id,
             task_queue=settings.temporal_task_queue,
         )

@@ -9,6 +9,7 @@ from app.core.db import connection
 @dataclass(frozen=True)
 class SearchFilters:
     document_id: UUID | None = None
+    document_ids: tuple[UUID, ...] = ()
     article: str | None = None
     brand: str | None = None
     page: int | None = None
@@ -61,6 +62,9 @@ def _filters(
     if filters.document_id is not None:
         clauses.append(f"{alias}.document_id = %s")
         params.append(filters.document_id)
+    if filters.document_ids:
+        clauses.append(f"{alias}.document_id = ANY(%s)")
+        params.append(list(filters.document_ids))
     if filters.page is not None:
         clauses.append(f"{alias}.page = %s")
         params.append(filters.page)
@@ -72,6 +76,16 @@ def _vector_literal(vector: list[float]) -> str:
 
 
 class FragmentsRepository:
+    def list_existing_ids(self, fragment_ids: list[UUID]) -> set[UUID]:
+        if not fragment_ids:
+            return set()
+        with connection() as conn, conn.cursor() as cursor:
+            rows = cursor.execute(
+                "SELECT id FROM document_fragments WHERE id = ANY(%s)",
+                (fragment_ids,),
+            ).fetchall()
+        return {row[0] for row in rows}
+
     def list_pending(
         self, model_name: str, document_id: UUID | None = None
     ) -> list[PendingFragment]:

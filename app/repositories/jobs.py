@@ -1,7 +1,7 @@
 import hashlib
 import json
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -31,13 +31,27 @@ class Job:
     revision_count: int
     created_at: datetime
     updated_at: datetime
+    document_ids: list[UUID] = field(default_factory=list)
+    hint: str | None = None
 
 
 class JobsRepository:
-    def create_or_get(self, idempotency_key: str, text: str) -> Job:
+    def create_or_get(
+        self,
+        idempotency_key: str,
+        text: str | None = None,
+        document_ids: list[UUID] | None = None,
+        hint: str | None = None,
+    ) -> Job:
+        document_ids = document_ids or []
+        input_text = text or ""
         request_hash = hashlib.sha256(
             json.dumps(
-                {"text": text},
+                {
+                    "text": text,
+                    "document_ids": [str(item) for item in document_ids],
+                    "hint": hint,
+                },
                 ensure_ascii=False,
                 sort_keys=True,
                 separators=(",", ":"),
@@ -49,12 +63,21 @@ class JobsRepository:
                 row = cursor.execute(
                     """
                     INSERT INTO jobs (
-                        id, idempotency_key, request_hash, input_text, workflow_id
+                        id, idempotency_key, request_hash, input_text, workflow_id,
+                        document_ids, hint
                     )
-                    VALUES (%s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     RETURNING *
                     """,
-                    (job_id, idempotency_key, request_hash, text, f"job-{job_id}"),
+                    (
+                        job_id,
+                        idempotency_key,
+                        request_hash,
+                        input_text,
+                        f"job-{job_id}",
+                        document_ids,
+                        hint,
+                    ),
                 ).fetchone()
             return Job(**row)
         except errors.UniqueViolation:

@@ -29,6 +29,7 @@ def test_product_card_accepts_nested_seo_sources_and_missing_scalars() -> None:
         valid_card_payload(title="а" * 121),
         valid_card_payload(confidence=-0.01),
         valid_card_payload(confidence=1.01),
+        valid_card_payload(confidence=1.0, missing_fields=["Гарантия"]),
         valid_card_payload(characteristics={"Объём": "   "}),
         valid_card_payload(characteristics={"Объём": "1 л"}, missing_fields=["Объём"]),
         valid_card_payload(unexpected="value"),

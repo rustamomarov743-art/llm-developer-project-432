@@ -12,7 +12,7 @@ from app.agents.prompts import (
     generation_prompt,
     review_prompt,
 )
-from app.schemas.cards import ProductCard
+from app.schemas.cards import GeneratedProductCard, ProductCard
 from app.services.json_utils import JSONExtractionError, extract_json_object
 
 FIELD_REPAIR_SCHEMA = {
@@ -77,13 +77,17 @@ class CardPipeline:
         facts: str,
         current_card: dict | None = None,
         comments: list[str] | None = None,
+        use_source_aliases: bool = False,
     ) -> dict:
-        prompt = generation_prompt(facts, current_card, comments)
+        prompt = generation_prompt(
+            facts, current_card, comments, use_source_aliases=use_source_aliases
+        )
         draft = current_card
         repair_path: tuple[str | int, ...] | None = None
+        card_model = GeneratedProductCard if use_source_aliases else ProductCard
         for attempt in range(3):
             schema = (
-                ProductCard.model_json_schema()
+                card_model.model_json_schema()
                 if repair_path is None
                 else FIELD_REPAIR_SCHEMA
             )
@@ -106,7 +110,7 @@ class CardPipeline:
                         raise JSONExtractionError("Missing draft for field repair")
                     draft = deepcopy(draft)
                     replace_field(draft, repair_path, payload["value"])
-                return ProductCard.model_validate(draft).model_dump(mode="json")
+                return card_model.model_validate(draft).model_dump(mode="json")
             except (JSONExtractionError, ValidationError) as error:
                 if attempt == 2:
                     message = "Model returned an invalid card after 3 attempts"
