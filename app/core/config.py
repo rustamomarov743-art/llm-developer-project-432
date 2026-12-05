@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,6 +23,10 @@ class Settings(BaseSettings):
     temporal_address: str = "localhost:7233"
     temporal_namespace: str = "default"
     temporal_task_queue: str = "product-card-generator"
+    document_upload_dir: Path = Path("data/uploads")
+    document_max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    document_chunk_size: int = Field(default=1200, gt=0)
+    document_chunk_overlap: int = Field(default=200, ge=0)
 
 
 settings = Settings()

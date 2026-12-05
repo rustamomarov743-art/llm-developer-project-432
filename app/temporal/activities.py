@@ -5,7 +5,10 @@ from temporalio import activity
 
 from app.core.config import settings
 from app.llm.client import LLMClient
+from app.repositories.documents import DocumentsRepository
 from app.repositories.jobs import JobsRepository
+from app.services.document_processing import DocumentProcessor
+from app.services.documents import DocumentService
 from app.services.pipeline import CardPipeline, ReviewResult
 
 logger = structlog.get_logger()
@@ -80,3 +83,21 @@ def update_job_status(
         error=error,
         revision_count=revision_count,
     )
+
+
+@activity.defn
+def update_document_status(
+    document_id: str, status: str, error: str | None = None
+) -> None:
+    DocumentsRepository().update_status(UUID(document_id), status, error)
+
+
+@activity.defn
+def process_document(document_id: str) -> None:
+    DocumentService(
+        DocumentsRepository(),
+        DocumentProcessor(
+            chunk_size=settings.document_chunk_size,
+            chunk_overlap=settings.document_chunk_overlap,
+        ),
+    ).process(UUID(document_id))

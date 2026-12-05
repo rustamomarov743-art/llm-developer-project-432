@@ -9,11 +9,13 @@ from app.core.logging import setup_logging
 from app.temporal.activities import (
     extract_facts,
     generate_card,
+    process_document,
     review_card,
+    update_document_status,
     update_job_status,
 )
 from app.temporal.client import temporal_client
-from app.temporal.workflows import CardGenerationWorkflow
+from app.temporal.workflows import CardGenerationWorkflow, DocumentProcessingWorkflow
 
 
 async def run_worker() -> None:
@@ -24,8 +26,10 @@ async def run_worker() -> None:
             worker = Worker(
                 client,
                 task_queue=settings.temporal_task_queue,
-                workflows=[CardGenerationWorkflow],
+                workflows=[CardGenerationWorkflow, DocumentProcessingWorkflow],
                 activities=[
+                    update_document_status,
+                    process_document,
                     update_job_status,
                     extract_facts,
                     generate_card,

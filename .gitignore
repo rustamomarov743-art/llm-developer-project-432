@@ -1,6 +1,7 @@
 /.idea/
 /.env
 /.venv/
+/data/uploads/
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -64,6 +64,8 @@ lms load qwen2.5-0.5b-instruct --identifier local-model -y
 
 Синхронная генерация выполняется через `POST /generate`. Асинхронная — через `POST /jobs` с обязательным заголовком `Idempotency-Key`; состояние доступно по `GET /jobs/{job_id}`. Черновик подтверждается или отклоняется через `POST /workflows/{job_id}/confirm` и `POST /workflows/{job_id}/reject`.
 
+Документы загружаются через `POST /documents` с полем `file` в `multipart/form-data`. Поддерживаются PDF, DOCX и XLSX размером до 10 МиБ; повтор файла с тем же содержимым возвращает исходный документ. Файлы сохраняются в `data/uploads/`, состояние и счётчик фрагментов доступны по `GET /documents/{document_id}`. Обработка выполняется тем же `mise run worker`: документ проходит состояния `new`, `parsing`, `indexed` либо получает `failed` с причиной. PDF без текстового слоя не проходит OCR и завершается отказом. Размер и перекрытие фрагментов настраиваются через `DOCUMENT_CHUNK_SIZE` и `DOCUMENT_CHUNK_OVERLAP`.
+
 Первый запуск миграций выводит `Applied 001_enable_vector.sql`, повторный — `No new migrations`. Проверки состояния:
 
 ```bash

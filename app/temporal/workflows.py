@@ -2,10 +2,52 @@ from datetime import timedelta
 
 from temporalio import workflow
 from temporalio.common import RetryPolicy
+from temporalio.exceptions import ActivityError, ApplicationError
 
 with workflow.unsafe.imports_passed_through():
     from app.services.pipeline import ReviewResult
     from app.temporal import activities
+
+
+@workflow.defn
+class DocumentProcessingWorkflow:
+    @workflow.run
+    async def run(self, document_id: str) -> str:
+        retry = RetryPolicy(
+            maximum_attempts=3,
+            initial_interval=timedelta(seconds=1),
+            maximum_interval=timedelta(seconds=10),
+            non_retryable_error_types=["DocumentProcessingError"],
+        )
+        await workflow.execute_activity(
+            activities.update_document_status,
+            args=[document_id, "parsing"],
+            start_to_close_timeout=timedelta(seconds=30),
+            retry_policy=retry,
+        )
+        try:
+            await workflow.execute_activity(
+                activities.process_document,
+                document_id,
+                start_to_close_timeout=timedelta(minutes=5),
+                retry_policy=retry,
+            )
+            return "indexed"
+        except ActivityError as error:
+            reason = "Document processing failed"
+            cause = error.cause
+            if (
+                isinstance(cause, ApplicationError)
+                and cause.type == "DocumentProcessingError"
+            ):
+                reason = cause.message
+            await workflow.execute_activity(
+                activities.update_document_status,
+                args=[document_id, "failed", reason],
+                start_to_close_timeout=timedelta(seconds=30),
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+            return "failed"
 
 
 @workflow.defn
