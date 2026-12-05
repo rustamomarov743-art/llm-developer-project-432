@@ -76,10 +76,11 @@ def test_calls_are_summed_by_job_and_model(llm_calls_database: None) -> None:
         cost=Decimal("0.012500"),
         duration_ms=1_250,
     )
-    repository.record(
+    detector = repository.record(
         job_id=job.id,
         request_id="request-1",
         model="utility-model",
+        operation="injection_detection",
         input_tokens=200,
         output_tokens=100,
         cost=Decimal("0.001000"),
@@ -98,6 +99,8 @@ def test_calls_are_summed_by_job_and_model(llm_calls_database: None) -> None:
     assert first.id is not None
     assert first.job_id == job.id
     assert first.created_at is not None
+    assert first.operation == "generation"
+    assert detector.operation == "injection_detection"
     assert repository.cost_for_job(job.id) == Decimal("0.013500")
     assert repository.cost_for_job(uuid.uuid4()) == Decimal(0)
     assert repository.summary_by_model() == [

@@ -28,6 +28,7 @@ class JobResponse(BaseModel):
     job_id: UUID
     status: str
     result: dict[str, Any] | None
+    security_report: dict[str, Any] | None
     review_comments: list[str]
     error: str | None
     revision_count: int

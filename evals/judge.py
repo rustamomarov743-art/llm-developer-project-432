@@ -4,6 +4,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from app.services.json_utils import JSONExtractionError, extract_json_object
+from app.services.security import mask_json_personal_data
 from evals.metrics import MetricResult
 
 
@@ -43,6 +44,8 @@ def card_claims(card: dict) -> list[dict[str, str]]:
 
 
 def build_judge_prompt(card: dict, fragments: list[dict]) -> str:
+    card, _ = mask_json_personal_data(card)
+    fragments, _ = mask_json_personal_data(fragments)
     claims = card_claims(card)
     payload = json.dumps(
         {"card": card, "claims": claims, "sources": fragments},
@@ -65,6 +68,8 @@ class GroundednessJudge:
         self._llm = llm
 
     async def evaluate(self, card: dict, fragments: list[dict]) -> MetricResult:
+        card, _ = mask_json_personal_data(card)
+        fragments, _ = mask_json_personal_data(fragments)
         claims = card_claims(card)
         if not claims:
             return MetricResult(score=None, matched=0, total=0, details=[])

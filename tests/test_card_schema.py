@@ -38,3 +38,8 @@ def test_product_card_accepts_nested_seo_sources_and_missing_scalars() -> None:
 def test_product_card_rejects_contract_violations(payload: dict) -> None:
     with pytest.raises(ValidationError):
         ProductCard.model_validate(payload)
+
+
+def test_characteristic_schema_forbids_empty_values_for_strict_providers() -> None:
+    value_schema = ProductCard.model_json_schema()["properties"]["characteristics"]
+    assert value_schema["additionalProperties"]["minLength"] == 1

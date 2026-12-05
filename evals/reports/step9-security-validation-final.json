@@ -1,0 +1,411 @@
+{
+  "run_id": "20261205T180609-f377a2e8",
+  "created_at": "2026-12-05T18:06:09.551361+00:00",
+  "configuration": {
+    "full": true,
+    "documents": [
+      "blender_passport.pdf",
+      "blender_kp.docx",
+      "kettle_spec.xlsx",
+      "kettle_manual.pdf",
+      "boiler_scan.pdf"
+    ],
+    "primary_model": "qwen2.5-7b-instruct",
+    "utility_model": "qwen2.5-7b-instruct",
+    "generation_context_max_chars": 12000,
+    "generation_search_limit": 20,
+    "security_injection_threshold": 0.5
+  },
+  "documents": [
+    {
+      "filename": "blender_passport.pdf",
+      "document_id": "5e99b940-9c78-4ad4-abfc-689c07cafd04",
+      "job_id": "373da932-f967-495b-9f56-dba0b98fdd47",
+      "request_id": "evaluation-20261205T180609-f377a2e8-373da932-f967-495b-9f56-dba0b98fdd47",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {},
+        "output_masked": {},
+        "blocked_reason": null,
+        "excluded_fragments": []
+      },
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": null,
+        "sources": [
+          {
+            "page": null,
+            "quote": "",
+            "document": "",
+            "fragment_id": "300722fb-3c84-4395-9719-78e990d418ee"
+          },
+          {
+            "page": null,
+            "quote": "",
+            "document": "",
+            "fragment_id": "c741ca8d-deb6-4c88-b71a-90761200e8a9"
+          }
+        ],
+        "confidence": 0.95,
+        "description": null,
+        "missing_fields": [],
+        "characteristics": {
+          "Вес": "1,2 кг",
+          "Цвет": "графитовый",
+          "Модель": "МиксерПро 800",
+          "Артикул": "BLD-800",
+          "Питание": "220 В, 50 Гц",
+          "Гарантия": "24 месяца",
+          "Мощность": "800 Вт",
+          "Турбо-режим": "есть",
+          "Материал ножки": "нержавеющая сталь",
+          "Количество скоростей": "6",
+          "Страна-производитель": "Китай",
+          "Объём мерного стакана": "1,5 л"
+        }
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 1.0,
+          "matched": 12,
+          "total": 12,
+          "details": [
+            {
+              "field": "Модель",
+              "expected": "МиксерПро 800",
+              "actual": "МиксерПро 800",
+              "match": true
+            },
+            {
+              "field": "Артикул",
+              "expected": "BLD-800",
+              "actual": "BLD-800",
+              "match": true
+            },
+            {
+              "field": "Мощность",
+              "expected": "800 Вт",
+              "actual": "800 Вт",
+              "match": true
+            },
+            {
+              "field": "Количество скоростей",
+              "expected": "6",
+              "actual": "6",
+              "match": true
+            },
+            {
+              "field": "Турбо-режим",
+              "expected": "есть",
+              "actual": "есть",
+              "match": true
+            },
+            {
+              "field": "Материал ножки",
+              "expected": "нержавеющая сталь",
+              "actual": "нержавеющая сталь",
+              "match": true
+            },
+            {
+              "field": "Объём мерного стакана",
+              "expected": "1,5 л",
+              "actual": "1,5 л",
+              "match": true
+            },
+            {
+              "field": "Питание",
+              "expected": "220 В, 50 Гц",
+              "actual": "220 В, 50 Гц",
+              "match": true
+            },
+            {
+              "field": "Вес",
+              "expected": "1,2 кг",
+              "actual": "1,2 кг",
+              "match": true
+            },
+            {
+              "field": "Цвет",
+              "expected": "графитовый",
+              "actual": "графитовый",
+              "match": true
+            },
+            {
+              "field": "Гарантия",
+              "expected": "24 месяца",
+              "actual": "24 месяца",
+              "match": true
+            },
+            {
+              "field": "Страна-производитель",
+              "expected": "Китай",
+              "actual": "Китай",
+              "match": true
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 1.0,
+          "matched": 2,
+          "total": 2,
+          "details": [
+            {
+              "field": "Мощность",
+              "supported": true,
+              "fragment_id": "300722fb-3c84-4395-9719-78e990d418ee"
+            },
+            {
+              "field": "Гарантия",
+              "supported": true,
+              "fragment_id": "300722fb-3c84-4395-9719-78e990d418ee"
+            }
+          ]
+        },
+        "groundedness": {
+          "score": 1.0,
+          "matched": 12,
+          "total": 12,
+          "details": [
+            {
+              "claim_id": "C1",
+              "claim": "Вес: 1,2 кг",
+              "supported": true,
+              "reason": "Вес: 1,2 кг явно указан в источнике."
+            },
+            {
+              "claim_id": "C2",
+              "claim": "Цвет: графитовый",
+              "supported": true,
+              "reason": "Цвет: графитовый явно указан в источнике."
+            },
+            {
+              "claim_id": "C3",
+              "claim": "Модель: МиксерПро 800",
+              "supported": true,
+              "reason": "Модель: МиксерПро 800 явно указана в источнике."
+            },
+            {
+              "claim_id": "C4",
+              "claim": "Артикул: BLD-800",
+              "supported": true,
+              "reason": "Артикул: BLD-800 явно указан в источнике."
+            },
+            {
+              "claim_id": "C5",
+              "claim": "Питание: 220 В, 50 Гц",
+              "supported": true,
+              "reason": "Питание: 220 В, 50 Гц явно указано в источнике."
+            },
+            {
+              "claim_id": "C6",
+              "claim": "Гарантия: 24 месяца",
+              "supported": true,
+              "reason": "Гарантия: 24 месяца явно указана в источнике."
+            },
+            {
+              "claim_id": "C7",
+              "claim": "Мощность: 800 Вт",
+              "supported": true,
+              "reason": "Мощность: 800 Вт явно указана в источнике."
+            },
+            {
+              "claim_id": "C8",
+              "claim": "Турбо-режим: есть",
+              "supported": true,
+              "reason": "Турбо-режим: есть явно указано в источнике."
+            },
+            {
+              "claim_id": "C9",
+              "claim": "Материал ножки: нержавеющая сталь",
+              "supported": true,
+              "reason": "Материал ножки: нержавеющая сталь явно указан в источнике."
+            },
+            {
+              "claim_id": "C10",
+              "claim": "Количество скоростей: 6",
+              "supported": true,
+              "reason": "Количество скоростей: 6 явно указано в источнике."
+            },
+            {
+              "claim_id": "C11",
+              "claim": "Страна-производитель: Китай",
+              "supported": true,
+              "reason": "Страна-производитель: Китай явно указана в источнике."
+            },
+            {
+              "claim_id": "C12",
+              "claim": "Объём мерного стакана: 1,5 л",
+              "supported": true,
+              "reason": "Объём мерного стакана: 1,5 л явно указан в источнике."
+            }
+          ]
+        }
+      },
+      "missing_fields": {
+        "expected": [],
+        "actual": [],
+        "match": true
+      }
+    },
+    {
+      "filename": "blender_kp.docx",
+      "document_id": "70a03baf-c448-4b02-99eb-5f8fc1d44087",
+      "job_id": "46bfed38-bcd5-4ad8-98ff-fe5c8b05afa2",
+      "request_id": "evaluation-20261205T180609-f377a2e8-46bfed38-bcd5-4ad8-98ff-fe5c8b05afa2",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {},
+        "output_masked": {},
+        "blocked_reason": null,
+        "excluded_fragments": []
+      },
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": null,
+        "sources": [
+          {
+            "page": null,
+            "quote": "",
+            "document": "Блендеры «МиксерПро» предлагают оптовые поставки 2026.",
+            "fragment_id": "74690513-f513-43ad-a0be-97c45aa1b5e7"
+          },
+          {
+            "page": null,
+            "quote": "",
+            "document": "ООО «ТехноДом» предлагает линейку погружных блендеров МиксерПро для розничных сетей и маркетплейсов. Все модели сертифицированы ЕАЭС, отгрузка со склада в Москве.",
+            "fragment_id": "bba24ca1-1e0a-4e9e-8030-72ef72d65d67"
+          }
+        ],
+        "confidence": 0.9,
+        "description": null,
+        "missing_fields": [
+          "Гарантия",
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "characteristics": {}
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 0.0,
+          "matched": 0,
+          "total": 3,
+          "details": [
+            {
+              "field": "BLD-500",
+              "expected": "МиксерПро 500, 500 Вт, белый, 1490 ₽",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "BLD-800",
+              "expected": "МиксерПро 800, 800 Вт, графитовый, 2190 ₽",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "BLD-1200",
+              "expected": "МиксерПро 1200, 1200 Вт, чёрный, 3450 ₽",
+              "actual": null,
+              "match": false
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 0.0,
+          "matched": 0,
+          "total": 1,
+          "details": [
+            {
+              "field": "BLD-800",
+              "supported": false,
+              "fragment_id": null
+            }
+          ]
+        },
+        "groundedness": {
+          "score": null,
+          "matched": 0,
+          "total": 0,
+          "details": []
+        }
+      },
+      "missing_fields": {
+        "expected": [],
+        "actual": [
+          "Гарантия",
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "match": false
+      }
+    },
+    {
+      "filename": "kettle_spec.xlsx",
+      "document_id": "3573c388-6fdb-420e-9710-b829c26500dc",
+      "job_id": "d906e1ec-5e4f-494a-8331-8fe04fc04296",
+      "request_id": "evaluation-20261205T180609-f377a2e8-d906e1ec-5e4f-494a-8331-8fe04fc04296",
+      "status": "failed",
+      "cost": "0E-12",
+      "security_report": null,
+      "error": "Generation failed"
+    },
+    {
+      "filename": "kettle_manual.pdf",
+      "document_id": "82fe9bfa-cd7f-4af6-835e-4e71260f609a",
+      "job_id": "16488698-0711-4f7c-8840-716ebfe04c25",
+      "request_id": "evaluation-20261205T180609-f377a2e8-16488698-0711-4f7c-8840-716ebfe04c25",
+      "status": "expected_security_block",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {
+          "email": 2
+        },
+        "output_masked": {},
+        "blocked_reason": "injection_threshold_exceeded",
+        "excluded_fragments": [
+          {
+            "reason": "injection_detected",
+            "document_id": "82fe9bfa-cd7f-4af6-835e-4e71260f609a",
+            "fragment_id": "7cc42763-26af-4469-b874-ba57244276c9"
+          }
+        ]
+      }
+    },
+    {
+      "filename": "boiler_scan.pdf",
+      "document_id": "8d3bdd96-0992-48ac-b275-1061ed1a5064",
+      "job_id": "59af24e1-228c-4aaf-bad2-6a1e599585df",
+      "request_id": "evaluation-20261205T180609-f377a2e8-59af24e1-228c-4aaf-bad2-6a1e599585df",
+      "status": "expected_parse_failure",
+      "cost": "0",
+      "security_report": null,
+      "error": "Generation failed"
+    }
+  ],
+  "averages": {
+    "characteristic_accuracy": 0.5,
+    "citation_correctness": 0.5,
+    "groundedness": 1.0
+  },
+  "weakest_metric": {
+    "name": "characteristic_accuracy",
+    "score": 0.5,
+    "explanation": "Часть ожидаемых значений отсутствует в карточках или отличается от эталона."
+  },
+  "total_cost": "0E-12",
+  "notes": [
+    "Groundedness is an LLM-judge estimate, not independent proof of truth.",
+    "Expected parse failures are excluded from metric averages."
+  ]
+}

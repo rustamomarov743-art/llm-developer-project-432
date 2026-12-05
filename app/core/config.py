@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     search_hybrid_threshold: float = Field(default=0.016, ge=0)
     generation_context_max_chars: int = Field(default=12_000, gt=0)
     generation_search_limit: int = Field(default=20, ge=1, le=50)
+    security_injection_threshold: float = Field(default=0.5, gt=0, le=1)
 
 
 settings = Settings()

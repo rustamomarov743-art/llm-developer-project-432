@@ -33,6 +33,7 @@ class Job:
     updated_at: datetime
     document_ids: list[UUID] = field(default_factory=list)
     hint: str | None = None
+    security_report: dict[str, Any] | None = None
 
 
 class JobsRepository:
@@ -107,6 +108,7 @@ class JobsRepository:
         review_comments: list[str] | None = None,
         error: str | None = None,
         revision_count: int | None = None,
+        security_report: dict[str, Any] | None = None,
     ) -> Job:
         with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
             row = cursor.execute(
@@ -117,6 +119,7 @@ class JobsRepository:
                     review_comments = COALESCE(%s, review_comments),
                     error = COALESCE(%s, error),
                     revision_count = COALESCE(%s, revision_count),
+                    security_report = COALESCE(%s, security_report),
                     updated_at = now()
                 WHERE id = %s
                 RETURNING *
@@ -127,6 +130,7 @@ class JobsRepository:
                     Jsonb(review_comments) if review_comments is not None else None,
                     error,
                     revision_count,
+                    Jsonb(security_report) if security_report is not None else None,
                     job_id,
                 ),
             ).fetchone()

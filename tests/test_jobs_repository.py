@@ -137,3 +137,26 @@ def test_concurrent_idempotent_creation_returns_one_job(jobs_database: None) -> 
         )
 
     assert jobs[0] == jobs[1]
+
+
+def test_security_review_persists_safe_report(jobs_database: None) -> None:
+    repository = JobsRepository()
+    job = repository.create_or_get("security-review-1", "Товар")
+    report = {
+        "masked": {"phone": 1},
+        "output_masked": {},
+        "excluded_fragments": [],
+        "blocked_reason": "output_injection_detected",
+    }
+
+    updated = repository.update(
+        job.id,
+        "security_review",
+        error="output_injection_detected",
+        security_report=report,
+    )
+
+    assert updated.status == "security_review"
+    assert updated.result is None
+    assert updated.security_report == report
+    assert repository.get(job.id) == updated

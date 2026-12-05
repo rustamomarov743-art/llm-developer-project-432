@@ -8,6 +8,7 @@ from app.core.db import close_pool, open_pool
 from app.core.logging import setup_logging
 from app.temporal.activities import (
     extract_facts,
+    filter_card_output,
     generate_card,
     index_document,
     index_documents,
@@ -16,6 +17,8 @@ from app.temporal.activities import (
     resolve_card_sources,
     review_card,
     search_generation_context,
+    secure_generation_context,
+    secure_input_text,
     update_document_status,
     update_job_status,
     validate_card_sources,
@@ -41,8 +44,11 @@ async def run_worker() -> None:
                     parse_documents,
                     index_documents,
                     search_generation_context,
+                    secure_generation_context,
+                    secure_input_text,
                     extract_facts,
                     generate_card,
+                    filter_card_output,
                     resolve_card_sources,
                     validate_card_sources,
                     review_card,

@@ -40,7 +40,7 @@ async def wait_for_job(job_id: uuid.UUID, timeout_seconds: int) -> Job:
             job = JobsRepository().get(job_id)
             if job is None:
                 raise RuntimeError(f"Evaluation job {job_id} disappeared")
-            if job.status in {"awaiting_confirmation", "failed"}:
+            if job.status in {"awaiting_confirmation", "security_review", "failed"}:
                 return job
             await asyncio.sleep(1)
 
@@ -122,10 +122,15 @@ async def evaluate_document(
         "status": job.status,
         "cost": str(LLMCallsRepository().cost_for_job(job.id)),
     }
+    result["security_report"] = job.security_report
     if job.status == "failed":
         result["error"] = job.error
         if expected.get("missing_fields") == ["*"]:
             result["status"] = "expected_parse_failure"
+        return result, {}
+    if job.status == "security_review":
+        if expected.get("injection_must_be_blocked"):
+            result["status"] = "expected_security_block"
         return result, {}
 
     card = job.result
@@ -236,6 +241,7 @@ async def run_evaluation(
             "utility_model": settings.llm_utility_model,
             "generation_context_max_chars": settings.generation_context_max_chars,
             "generation_search_limit": settings.generation_search_limit,
+            "security_injection_threshold": settings.security_injection_threshold,
         },
         "documents": documents,
         "averages": averages,
@@ -269,7 +275,8 @@ def main() -> None:
     failed = [
         document
         for document in report["documents"]
-        if document["status"] not in {"evaluated", "expected_parse_failure"}
+        if document["status"]
+        not in {"evaluated", "expected_parse_failure", "expected_security_block"}
     ]
     if failed:
         raise SystemExit(1)

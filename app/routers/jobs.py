@@ -81,6 +81,7 @@ def get_job(
         job_id=job.id,
         status=job.status,
         result=job.result,
+        security_report=job.security_report,
         review_comments=job.review_comments,
         error=job.error,
         revision_count=job.revision_count,

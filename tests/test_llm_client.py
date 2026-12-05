@@ -469,10 +469,15 @@ def test_generate_uses_utility_model_and_prices() -> None:
                 calls=calls,
             )
 
-            await client.generate("Проверь", use_utility_model=True)
+            await client.generate(
+                "Проверь",
+                use_utility_model=True,
+                operation="injection_detection",
+            )
 
         assert calls.records[0]["model"] == "utility-model"
         assert calls.records[0]["cost"] == Decimal("1.00")
+        assert calls.records[0]["operation"] == "injection_detection"
 
     asyncio.run(scenario())
 

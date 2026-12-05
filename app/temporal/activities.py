@@ -18,6 +18,12 @@ from app.services.generation_context import GenerationContext, build_generation_
 from app.services.indexing import IndexingService, create_indexing_service
 from app.services.pipeline import CardPipeline, ReviewResult
 from app.services.search import SearchMode, SearchService
+from app.services.security import (
+    ContextSecurityResult,
+    OutputSecurityResult,
+    SecurityService,
+    TextSecurityResult,
+)
 from app.services.source_resolution import (
     SourceResolution,
 )
@@ -27,7 +33,9 @@ from app.services.source_resolution import (
 from app.services.source_validation import SourceValidator
 
 logger = structlog.get_logger()
+_llm_client: LLMClient | None = None
 _pipeline: CardPipeline | None = None
+_security_service: SecurityService | None = None
 _indexing_service: IndexingService | None = None
 _search_service: SearchService | None = None
 
@@ -46,9 +54,9 @@ def log_activity(event: str, stage: str, request_id: str | None = None) -> None:
     logger.info(event)
 
 
-def pipeline() -> CardPipeline:
-    global _pipeline
-    if _pipeline is None:
+def llm_client() -> LLMClient:
+    global _llm_client
+    if _llm_client is None:
         from openai import AsyncOpenAI
 
         provider = AsyncOpenAI(
@@ -56,8 +64,33 @@ def pipeline() -> CardPipeline:
             api_key=settings.llm_api_key,
             max_retries=0,
         )
-        _pipeline = CardPipeline(LLMClient(settings, provider, LLMCallsRepository()))
+        _llm_client = LLMClient(settings, provider, LLMCallsRepository())
+    return _llm_client
+
+
+def pipeline() -> CardPipeline:
+    global _pipeline
+    if _pipeline is None:
+        _pipeline = CardPipeline(llm_client())
     return _pipeline
+
+
+def security_service() -> SecurityService:
+    global _security_service
+    if _security_service is None:
+        _security_service = SecurityService(
+            llm_client(),
+            injection_threshold=settings.security_injection_threshold,
+        )
+    return _security_service
+
+
+@activity.defn
+def secure_input_text(text: str, request_id: str | None = None) -> TextSecurityResult:
+    log_activity("security_activity_started", "masking_input", request_id)
+    result = security_service().protect_text(text)
+    log_activity("security_activity_completed", "masking_input", request_id)
+    return result
 
 
 @activity.defn
@@ -85,6 +118,16 @@ async def generate_card(
 
 
 @activity.defn
+async def filter_card_output(
+    card: dict, request_id: str | None = None
+) -> OutputSecurityResult:
+    log_activity("security_activity_started", "filtering_output", request_id)
+    result = await security_service().filter_output(card)
+    log_activity("security_activity_completed", "filtering_output", request_id)
+    return result
+
+
+@activity.defn
 async def review_card(
     facts: str, card: dict, request_id: str | None = None
 ) -> ReviewResult:
@@ -103,6 +146,7 @@ def update_job_status(
     error: str | None = None,
     revision_count: int | None = None,
     request_id: str | None = None,
+    security_report: dict | None = None,
 ) -> None:
     log_activity("job_status_update", status, request_id)
     JobsRepository().update(
@@ -112,6 +156,7 @@ def update_job_status(
         review_comments=review_comments,
         error=error,
         revision_count=revision_count,
+        security_report=security_report,
     )
 
 
@@ -184,6 +229,22 @@ def search_generation_context(
     )
     log_activity("search_activity_completed", "searching", request_id)
     return context
+
+
+@activity.defn
+async def secure_generation_context(
+    context: GenerationContext, request_id: str | None = None
+) -> ContextSecurityResult:
+    log_activity("security_activity_started", "securing_context", request_id)
+    result = await security_service().secure_context(context)
+    logger.info(
+        "security_context_completed",
+        masked=result.report["masked"],
+        excluded_count=len(result.report["excluded_fragments"]),
+        blocked_reason=result.blocked_reason,
+    )
+    log_activity("security_activity_completed", "securing_context", request_id)
+    return result
 
 
 @activity.defn

@@ -136,6 +136,7 @@ def test_get_job_returns_current_state() -> None:
         "job_id": str(job.id),
         "status": "pending",
         "result": None,
+        "security_report": None,
         "review_comments": [],
         "error": None,
         "revision_count": 0,

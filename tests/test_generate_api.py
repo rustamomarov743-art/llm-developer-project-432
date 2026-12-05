@@ -37,6 +37,7 @@ def test_synchronous_generation_returns_card() -> None:
         "card": valid_card_payload(),
         "review": {"decision": "approved", "comments": []},
         "revision_count": 0,
+        "security_report": {},
     }
 
 

@@ -1,9 +1,11 @@
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     field_validator,
     model_serializer,
     model_validator,
@@ -41,10 +43,13 @@ class GeneratedCardSource(ContractModel):
     quote: str
 
 
+NonEmptyString = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
 class ProductCard(ContractModel):
     title: str | None = Field(max_length=120)
     description: str | None
-    characteristics: dict[str, str]
+    characteristics: dict[str, NonEmptyString]
     seo: SEOBlock
     missing_fields: list[str]
     confidence: float = Field(ge=0, le=1)

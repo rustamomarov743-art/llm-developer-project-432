@@ -10,8 +10,25 @@ from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from app.services.pipeline import ReviewResult
+from app.services.security import (
+    OutputSecurityResult,
+    TextSecurityResult,
+    empty_security_report,
+)
 from app.temporal.workflows import CardGenerationWorkflow
 from tests.card_examples import valid_card_payload
+
+
+@activity.defn(name="secure_input_text")
+def secure_input_text(text: str, request_id: str | None = None) -> TextSecurityResult:
+    return TextSecurityResult(text=text, report=empty_security_report())
+
+
+@activity.defn(name="filter_card_output")
+def filter_card_output(
+    card: dict, request_id: str | None = None
+) -> OutputSecurityResult:
+    return OutputSecurityResult(card, empty_security_report(), None)
 
 
 async def wait_for_state(handle, expected: str) -> None:
@@ -45,6 +62,7 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
         error: str | None = None,
         revision_count: int | None = None,
         request_id: str | None = None,
+        security_report: dict | None = None,
     ) -> None:
         statuses.append(status)
         if status == "awaiting_confirmation" and result is not None:
@@ -81,8 +99,10 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
                     workflows=[CardGenerationWorkflow],
                     activities=[
                         update_job_status,
+                        secure_input_text,
                         extract_facts,
                         generate_card,
+                        filter_card_output,
                         review_card,
                     ],
                     activity_executor=executor,
@@ -137,6 +157,7 @@ def test_workflow_reworks_card_and_accepts_rejection() -> None:
         error: str | None = None,
         revision_count: int | None = None,
         request_id: str | None = None,
+        security_report: dict | None = None,
     ) -> None:
         statuses.append(status)
         if status == "awaiting_confirmation":
@@ -172,8 +193,10 @@ def test_workflow_reworks_card_and_accepts_rejection() -> None:
                     workflows=[CardGenerationWorkflow],
                     activities=[
                         update_job_status,
+                        secure_input_text,
                         extract_facts,
                         generate_card,
+                        filter_card_output,
                         review_card,
                     ],
                     activity_executor=executor,
@@ -217,6 +240,7 @@ def test_workflow_marks_job_failed_after_activity_error() -> None:
         error: str | None = None,
         revision_count: int | None = None,
         request_id: str | None = None,
+        security_report: dict | None = None,
     ) -> None:
         statuses.append(status)
         if status == "failed":
@@ -252,8 +276,10 @@ def test_workflow_marks_job_failed_after_activity_error() -> None:
                     workflows=[CardGenerationWorkflow],
                     activities=[
                         update_job_status,
+                        secure_input_text,
                         extract_facts,
                         generate_card,
+                        filter_card_output,
                         review_card,
                     ],
                     activity_executor=executor,

@@ -8,6 +8,12 @@ with workflow.unsafe.imports_passed_through():
     from app.agents.prompts import grounded_facts
     from app.services.generation_context import GenerationContext, cited_sources_text
     from app.services.pipeline import ReviewResult
+    from app.services.security import (
+        ContextSecurityResult,
+        OutputSecurityResult,
+        TextSecurityResult,
+        merge_security_reports,
+    )
     from app.services.source_resolution import SourceResolution, card_for_model_review
     from app.temporal import activities
 
@@ -119,9 +125,16 @@ class CardGenerationWorkflow:
             start_to_close_timeout=status_timeout,
             retry_policy=retry,
         )
+        protected: TextSecurityResult = await workflow.execute_activity(
+            activities.secure_input_text,
+            args=[text, request_id],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        security_report = protected.report
         facts = await workflow.execute_activity(
             activities.extract_facts,
-            args=[text, request_id],
+            args=[protected.text, request_id],
             start_to_close_timeout=model_timeout,
             retry_policy=retry,
         )
@@ -139,6 +152,16 @@ class CardGenerationWorkflow:
             start_to_close_timeout=model_timeout,
             retry_policy=retry,
         )
+        filtered: OutputSecurityResult = await workflow.execute_activity(
+            activities.filter_card_output,
+            args=[card, request_id],
+            start_to_close_timeout=model_timeout,
+            retry_policy=retry,
+        )
+        security_report = merge_security_reports(security_report, filtered.report)
+        if filtered.blocked_reason is not None:
+            return await self._security_review(job_id, security_report, 0, request_id)
+        card = filtered.card
 
         revision_count = 0
         while True:
@@ -172,6 +195,18 @@ class CardGenerationWorkflow:
                 start_to_close_timeout=model_timeout,
                 retry_policy=retry,
             )
+            filtered = await workflow.execute_activity(
+                activities.filter_card_output,
+                args=[card, request_id],
+                start_to_close_timeout=model_timeout,
+                retry_policy=retry,
+            )
+            security_report = merge_security_reports(security_report, filtered.report)
+            if filtered.blocked_reason is not None:
+                return await self._security_review(
+                    job_id, security_report, revision_count, request_id
+                )
+            card = filtered.card
 
         self._state = "awaiting_confirmation"
         await workflow.execute_activity(
@@ -184,6 +219,7 @@ class CardGenerationWorkflow:
                 None,
                 revision_count,
                 request_id,
+                security_report,
             ],
             start_to_close_timeout=status_timeout,
             retry_policy=retry,
@@ -259,6 +295,16 @@ class CardGenerationWorkflow:
             start_to_close_timeout=timedelta(minutes=5),
             retry_policy=retry,
         )
+        secured: ContextSecurityResult = await workflow.execute_activity(
+            activities.secure_generation_context,
+            args=[context, request_id],
+            start_to_close_timeout=model_timeout,
+            retry_policy=retry,
+        )
+        security_report = secured.report
+        if secured.blocked_reason is not None:
+            return await self._security_review(job_id, security_report, 0, request_id)
+        context = secured.context
 
         self._state = "extracting"
         await workflow.execute_activity(
@@ -292,6 +338,18 @@ class CardGenerationWorkflow:
                 start_to_close_timeout=model_timeout,
                 retry_policy=retry,
             )
+            filtered = await workflow.execute_activity(
+                activities.filter_card_output,
+                args=[card, request_id],
+                start_to_close_timeout=model_timeout,
+                retry_policy=retry,
+            )
+            security_report = merge_security_reports(security_report, filtered.report)
+            if filtered.blocked_reason is not None:
+                return await self._security_review(
+                    job_id, security_report, revision_count, request_id
+                )
+            card = filtered.card
 
             self._state = "reviewing"
             await workflow.execute_activity(
@@ -346,6 +404,7 @@ class CardGenerationWorkflow:
                 None,
                 revision_count,
                 request_id,
+                security_report,
             ],
             start_to_close_timeout=status_timeout,
             retry_policy=retry,
@@ -358,6 +417,31 @@ class CardGenerationWorkflow:
             args=[job_id, self._state, None, None, None, None, request_id],
             start_to_close_timeout=status_timeout,
             retry_policy=retry,
+        )
+        return self._state
+
+    async def _security_review(
+        self,
+        job_id: str,
+        security_report: dict,
+        revision_count: int,
+        request_id: str | None,
+    ) -> str:
+        self._state = "security_review"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[
+                job_id,
+                self._state,
+                None,
+                None,
+                security_report.get("blocked_reason"),
+                revision_count,
+                request_id,
+                security_report,
+            ],
+            start_to_close_timeout=timedelta(seconds=30),
+            retry_policy=RetryPolicy(maximum_attempts=3),
         )
         return self._state
 

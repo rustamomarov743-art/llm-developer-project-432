@@ -44,6 +44,24 @@ def test_judge_prompt_treats_card_and_sources_as_untrusted_data() -> None:
     assert '"claims": [' in prompt
 
 
+def test_judge_prompt_masks_personal_data() -> None:
+    prompt = build_judge_prompt(
+        sparse_card("Контакт: +7 926 555-14-08"),
+        [
+            {
+                "fragment_id": "fragment-1",
+                "page": 1,
+                "text": "a.smirnova@technodom.example",
+            }
+        ],
+    )
+
+    assert "+7 926 555-14-08" not in prompt
+    assert "a.smirnova@technodom.example" not in prompt
+    assert "телефон номер один" in prompt
+    assert "почта номер один" in prompt
+
+
 def test_judge_returns_structured_groundedness_from_utility_model() -> None:
     llm = FakeJudgeLLM(
         json.dumps(

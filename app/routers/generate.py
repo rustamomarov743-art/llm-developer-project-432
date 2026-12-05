@@ -13,7 +13,12 @@ from app.llm.client import (
 )
 from app.repositories.llm_calls import LLMCallsRepository
 from app.schemas.jobs import GenerateRequest
-from app.services.pipeline import CardGenerationError, CardPipeline, PipelineResult
+from app.services.pipeline import (
+    CardGenerationError,
+    CardPipeline,
+    PipelineResult,
+    SecurityBlockedError,
+)
 
 router = APIRouter()
 
@@ -44,3 +49,5 @@ async def generate(
         raise HTTPException(502, "Model rejected the request") from None
     except CardGenerationError:
         raise HTTPException(502, "Model returned an invalid card") from None
+    except SecurityBlockedError:
+        raise HTTPException(422, "Generation blocked by security filter") from None

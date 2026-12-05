@@ -22,6 +22,7 @@ from app.repositories.jobs import JobsRepository
 from app.services.generation_context import GenerationContext, build_generation_context
 from app.services.pipeline import CardPipeline, ReviewResult
 from app.services.search import SearchMode, SearchService
+from app.services.security import SecurityService
 from app.services.source_resolution import SourceResolution, resolve_card_sources
 from app.services.source_validation import SourceValidator
 from app.temporal.workflows import CardGenerationWorkflow
@@ -184,6 +185,7 @@ def test_document_generation_with_fake_llm_and_real_database(
         error: str | None = None,
         revision_count: int | None = None,
         request_id: str | None = None,
+        security_report: dict | None = None,
     ) -> None:
         statuses.append(status)
         repository.update(
@@ -193,6 +195,7 @@ def test_document_generation_with_fake_llm_and_real_database(
             review_comments=review_comments,
             error=error,
             revision_count=revision_count,
+            security_report=security_report,
         )
 
     @activity.defn(name="parse_documents")
@@ -225,6 +228,16 @@ def test_document_generation_with_fake_llm_and_real_database(
             min_score=None,
         )
         return build_generation_context(results, max_chars=12_000)
+
+    @activity.defn(name="secure_generation_context")
+    async def secure_generation_context(
+        context: GenerationContext, request_id: str | None = None
+    ):
+        return await SecurityService(llm).secure_context(context)
+
+    @activity.defn(name="filter_card_output")
+    async def filter_card_output(card: dict, request_id: str | None = None):
+        return await SecurityService(llm).filter_output(card)
 
     @activity.defn(name="extract_facts")
     async def extract_facts(text: str, request_id: str | None = None) -> str:
@@ -273,8 +286,10 @@ def test_document_generation_with_fake_llm_and_real_database(
                         parse_documents,
                         index_documents,
                         search_generation_context,
+                        secure_generation_context,
                         extract_facts,
                         generate_card,
+                        filter_card_output,
                         resolve_sources,
                         validate_card_sources,
                         review_card,
@@ -289,10 +304,15 @@ def test_document_generation_with_fake_llm_and_real_database(
                     )
 
                     async def wait_for_confirmation() -> None:
-                        while (
-                            await handle.query(CardGenerationWorkflow.current_state)
-                            != "awaiting_confirmation"
-                        ):
+                        while True:
+                            current = repository.get(job.id)
+                            if (
+                                await handle.query(CardGenerationWorkflow.current_state)
+                                == "awaiting_confirmation"
+                                and current is not None
+                                and current.result is not None
+                            ):
+                                break
                             await asyncio.sleep(0.05)
 
                     await asyncio.wait_for(wait_for_confirmation(), timeout=10)

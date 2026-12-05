@@ -1,6 +1,6 @@
 import json
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
 from pydantic import ValidationError
@@ -14,6 +14,7 @@ from app.agents.prompts import (
 )
 from app.schemas.cards import GeneratedProductCard, ProductCard
 from app.services.json_utils import JSONExtractionError, extract_json_object
+from app.services.security import SecurityService, merge_security_reports
 
 FIELD_REPAIR_SCHEMA = {
     "type": "object",
@@ -32,11 +33,18 @@ class LLM(Protocol):
         json_schema: dict | None = None,
         schema_name: str = "generic_object",
         use_utility_model: bool = False,
+        operation: str = "generation",
     ) -> str: ...
 
 
 class CardGenerationError(Exception):
     pass
+
+
+class SecurityBlockedError(Exception):
+    def __init__(self, report: dict) -> None:
+        super().__init__("Generation blocked by security filter")
+        self.report = report
 
 
 def single_error_path(error: ValidationError) -> tuple[str | int, ...] | None:
@@ -64,11 +72,13 @@ class PipelineResult:
     card: dict
     review: ReviewResult
     revision_count: int
+    security_report: dict = field(default_factory=dict)
 
 
 class CardPipeline:
     def __init__(self, llm: LLM) -> None:
         self._llm = llm
+        self._security = SecurityService(llm)
 
     async def extract(self, text: str) -> str:
         return await self._llm.generate(extraction_prompt(text))
@@ -140,12 +150,19 @@ class CardPipeline:
         return review
 
     async def run(self, text: str) -> PipelineResult:
-        facts = await self.extract(text)
+        protected = self._security.protect_text(text)
+        security_report = protected.report
+        facts = await self.extract(protected.text)
         card = await self.generate(facts)
         revision_count = 0
         while True:
+            filtered = await self._security.filter_output(card)
+            security_report = merge_security_reports(security_report, filtered.report)
+            if filtered.blocked_reason is not None:
+                raise SecurityBlockedError(security_report)
+            card = filtered.card
             review = await self.review(facts, card)
             if review.decision == "approved" or revision_count == 3:
-                return PipelineResult(card, review, revision_count)
+                return PipelineResult(card, review, revision_count, security_report)
             revision_count += 1
             card = await self.generate(facts, card, review.comments)

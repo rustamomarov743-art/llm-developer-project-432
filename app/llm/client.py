@@ -45,6 +45,7 @@ class LLMClient:
         json_schema: dict | None = None,
         schema_name: str = "generic_object",
         use_utility_model: bool = False,
+        operation: str = "generation",
     ) -> str:
         model = (
             self._settings.llm_utility_model
@@ -108,6 +109,7 @@ class LLMClient:
                             output_price_per_million=output_price,
                         ),
                         duration_ms=max(0, round(duration_seconds * 1000)),
+                        operation=operation,
                     )
                 logger.info(
                     "llm_request_succeeded",

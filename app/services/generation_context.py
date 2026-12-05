@@ -64,6 +64,18 @@ def build_generation_context(
     return GenerationContext(fragments=tuple(fragments), text="\n\n".join(rendered))
 
 
+def rebuild_generation_context(
+    fragments: tuple[ContextFragment, ...],
+) -> GenerationContext:
+    return GenerationContext(
+        fragments=fragments,
+        text="\n\n".join(
+            _format_fragment(fragment, f"S{position}")
+            for position, fragment in enumerate(fragments, start=1)
+        ),
+    )
+
+
 def cited_sources_text(card: dict, context: GenerationContext) -> str:
     cited_ids = {source.get("fragment_id") for source in card.get("sources", [])}
     return "\n\n".join(

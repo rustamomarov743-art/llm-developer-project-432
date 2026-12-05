@@ -20,6 +20,7 @@ class LLMCall:
     cost: Decimal
     duration_ms: int
     created_at: datetime
+    operation: str = "generation"
 
 
 class LLMCallsRepository:
@@ -33,15 +34,16 @@ class LLMCallsRepository:
         output_tokens: int,
         cost: Decimal,
         duration_ms: int,
+        operation: str = "generation",
     ) -> LLMCall:
         with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
             row = cursor.execute(
                 """
                 INSERT INTO llm_calls (
                     id, job_id, request_id, model, input_tokens, output_tokens,
-                    cost, duration_ms
+                    cost, duration_ms, operation
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING *
                 """,
                 (
@@ -53,6 +55,7 @@ class LLMCallsRepository:
                     output_tokens,
                     cost,
                     duration_ms,
+                    operation,
                 ),
             ).fetchone()
         return LLMCall(**row)
