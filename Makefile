@@ -1,7 +1,7 @@
 .PHONY: setup test lint eval
 
 setup:
-	uv sync --locked
+	uv sync --frozen
 
 test:
 	uv run pytest
