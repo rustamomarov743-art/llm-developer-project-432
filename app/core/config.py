@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,8 +14,10 @@ class Settings(BaseSettings):
     llm_model: str = "local-model"
     llm_timeout_seconds: float = 120.0
     llm_max_attempts: int = 3
+    llm_strict_schema: bool = True
     llm_retry_initial_delay_seconds: float = 0.5
     llm_retry_max_delay_seconds: float = 4.0
+    card_confidence_threshold: float = Field(default=0.7, ge=0, le=1)
     temporal_address: str = "localhost:7233"
     temporal_namespace: str = "default"
     temporal_task_queue: str = "product-card-generator"

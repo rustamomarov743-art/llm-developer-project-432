@@ -11,6 +11,7 @@ from temporalio.worker import Worker
 
 from app.services.pipeline import ReviewResult
 from app.temporal.workflows import CardGenerationWorkflow
+from tests.card_examples import valid_card_payload
 
 
 async def wait_for_state(handle, expected: str) -> None:
@@ -23,6 +24,16 @@ async def wait_for_state(handle, expected: str) -> None:
 
 def test_workflow_waits_for_confirmation_and_completes() -> None:
     statuses: list[str] = []
+    results: list[dict] = []
+    card = valid_card_payload(
+        title=None,
+        description=None,
+        characteristics={},
+        seo={"title": None, "description": None, "keywords": []},
+        missing_fields=["title", "description", "Объём"],
+        confidence=0.2,
+        sources=[],
+    )
 
     @activity.defn(name="update_job_status")
     def update_job_status(
@@ -34,6 +45,8 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
         revision_count: int | None = None,
     ) -> None:
         statuses.append(status)
+        if status == "awaiting_confirmation" and result is not None:
+            results.append(result)
 
     @activity.defn(name="extract_facts")
     async def extract_facts(text: str) -> str:
@@ -43,7 +56,7 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
     async def generate_card(
         facts: str, current_card: dict | None, comments: list[str]
     ) -> dict:
-        return {"title": "Чайник"}
+        return card
 
     @activity.defn(name="review_card")
     async def review_card(facts: str, card: dict) -> ReviewResult:
@@ -86,6 +99,7 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
         "awaiting_confirmation",
         "completed",
     ]
+    assert results == [card]
 
 
 def test_workflow_reworks_card_and_accepts_rejection() -> None:
@@ -119,7 +133,7 @@ def test_workflow_reworks_card_and_accepts_rejection() -> None:
     async def generate_card(
         facts: str, current_card: dict | None, comments: list[str]
     ) -> dict:
-        return {"title": "Исправленный" if current_card else "Черновик"}
+        return valid_card_payload(title="Исправленный" if current_card else "Черновик")
 
     @activity.defn(name="review_card")
     async def review_card(facts: str, card: dict) -> ReviewResult:

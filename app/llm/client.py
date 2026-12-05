@@ -1,4 +1,5 @@
 import asyncio
+import json
 import random
 import time
 
@@ -27,27 +28,37 @@ class LLMClient:
         self._settings = settings
         self._provider = provider
 
-    async def generate(self, prompt: str, *, json_mode: bool = False) -> str:
-        options = (
-            {
-                "response_format": {
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": "generic_object",
-                        "strict": True,
-                        "schema": {"type": "object"},
-                    },
-                }
+    async def generate(
+        self,
+        prompt: str,
+        *,
+        json_mode: bool = False,
+        json_schema: dict | None = None,
+        schema_name: str = "generic_object",
+    ) -> str:
+        schema = json_schema or {"type": "object"}
+        options = {}
+        if json_mode and self._settings.llm_strict_schema:
+            options["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": schema_name,
+                    "strict": True,
+                    "schema": schema,
+                },
             }
-            if json_mode
-            else {}
-        )
+        elif json_mode:
+            options["response_format"] = {"type": "json_object"}
+        content = prompt
+        if json_schema is not None:
+            serialized_schema = json.dumps(json_schema, ensure_ascii=False)
+            content += f"\nСоблюдай JSON Schema:\n{serialized_schema}"
         for attempt in range(self._settings.llm_max_attempts):
             started = time.monotonic()
             try:
                 response = await self._provider.chat.completions.create(
                     model=self._settings.llm_model,
-                    messages=[{"role": "user", "content": prompt}],
+                    messages=[{"role": "user", "content": content}],
                     timeout=self._settings.llm_timeout_seconds,
                     **options,
                 )

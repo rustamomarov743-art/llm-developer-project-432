@@ -12,7 +12,7 @@ from app.llm.client import (
     RetryableLLMError,
 )
 from app.schemas.jobs import GenerateRequest
-from app.services.pipeline import CardPipeline, PipelineResult
+from app.services.pipeline import CardGenerationError, CardPipeline, PipelineResult
 
 router = APIRouter()
 
@@ -40,3 +40,5 @@ async def generate(
         raise HTTPException(503, "Model temporarily unavailable") from None
     except NonRetryableLLMError:
         raise HTTPException(502, "Model rejected the request") from None
+    except CardGenerationError:
+        raise HTTPException(502, "Model returned an invalid card") from None

@@ -1,12 +1,55 @@
 import json
+from copy import deepcopy
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
-from app.agents.prompts import extraction_prompt, generation_prompt, review_prompt
+from pydantic import ValidationError
+
+from app.agents.prompts import (
+    card_repair_prompt,
+    extraction_prompt,
+    field_repair_prompt,
+    generation_prompt,
+    review_prompt,
+)
+from app.schemas.cards import ProductCard
+from app.services.json_utils import JSONExtractionError, extract_json_object
+
+FIELD_REPAIR_SCHEMA = {
+    "type": "object",
+    "properties": {"value": {}},
+    "required": ["value"],
+    "additionalProperties": False,
+}
 
 
 class LLM(Protocol):
-    async def generate(self, prompt: str, *, json_mode: bool = False) -> str: ...
+    async def generate(
+        self,
+        prompt: str,
+        *,
+        json_mode: bool = False,
+        json_schema: dict | None = None,
+        schema_name: str = "generic_object",
+    ) -> str: ...
+
+
+class CardGenerationError(Exception):
+    pass
+
+
+def single_error_path(error: ValidationError) -> tuple[str | int, ...] | None:
+    errors = error.errors()
+    if len(errors) != 1 or not errors[0]["loc"]:
+        return None
+    return tuple(errors[0]["loc"])
+
+
+def replace_field(card: dict, path: tuple[str | int, ...], value: Any) -> None:
+    target = card
+    for part in path[:-1]:
+        target = target[part]
+    target[path[-1]] = value
 
 
 @dataclass
@@ -35,13 +78,51 @@ class CardPipeline:
         current_card: dict | None = None,
         comments: list[str] | None = None,
     ) -> dict:
-        response = await self._llm.generate(
-            generation_prompt(facts, current_card, comments), json_mode=True
-        )
-        card = json.loads(response)
-        if not isinstance(card, dict):
-            raise TypeError("Card must be a JSON object")
-        return card
+        prompt = generation_prompt(facts, current_card, comments)
+        draft = current_card
+        repair_path: tuple[str | int, ...] | None = None
+        for attempt in range(3):
+            schema = (
+                ProductCard.model_json_schema()
+                if repair_path is None
+                else FIELD_REPAIR_SCHEMA
+            )
+            schema_name = "product_card" if repair_path is None else "field_repair"
+            response = await self._llm.generate(
+                prompt,
+                json_mode=True,
+                json_schema=schema,
+                schema_name=schema_name,
+            )
+            try:
+                payload = extract_json_object(response)
+                if repair_path is None:
+                    draft = payload
+                else:
+                    if set(payload) != {"value"}:
+                        message = "Field repair must return only a value"
+                        raise JSONExtractionError(message)
+                    if draft is None:
+                        raise JSONExtractionError("Missing draft for field repair")
+                    draft = deepcopy(draft)
+                    replace_field(draft, repair_path, payload["value"])
+                return ProductCard.model_validate(draft).model_dump(mode="json")
+            except (JSONExtractionError, ValidationError) as error:
+                if attempt == 2:
+                    message = "Model returned an invalid card after 3 attempts"
+                    raise CardGenerationError(message) from error
+                repair_path = (
+                    single_error_path(error)
+                    if isinstance(error, ValidationError)
+                    else None
+                )
+                if repair_path is not None:
+                    if draft is None:
+                        raise CardGenerationError("Missing draft for field repair")
+                    prompt = field_repair_prompt(facts, draft, repair_path, str(error))
+                else:
+                    prompt = card_repair_prompt(facts, draft, response, str(error))
+        raise RuntimeError("unreachable")
 
     async def review(self, facts: str, card: dict) -> ReviewResult:
         response = await self._llm.generate(review_prompt(facts, card), json_mode=True)
