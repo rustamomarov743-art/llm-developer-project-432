@@ -96,6 +96,30 @@ curl --get http://localhost:8000/search \
 
 Поддерживаются фильтры `document_id`, `article`, `brand`, `page`, `section` и переопределение порога через `min_score`. Настроенные пороги находятся в `.env`; измерения и обоснование записаны в [ADR-0002](docs/adr/0002-local-hybrid-search.md).
 
+## Стоимость, трассировка и метрики
+
+Каждый успешный ответ модели сохраняется в `llm_calls` с идентификаторами задачи и запроса, моделью, входными и выходными токенами, стоимостью и длительностью. Цены задаются десятичными значениями за один миллион токенов в `LLM_INPUT_PRICE_PER_MILLION`, `LLM_OUTPUT_PRICE_PER_MILLION` и аналогичных настройках `LLM_UTILITY_*`; расчёт использует `Decimal`. Основная модель извлекает факты, генерирует и исправляет карточку. Проверка карточки и оценка groundedness используют `LLM_UTILITY_MODEL`. Отсутствие `usage` или ошибка учёта не скрываются.
+
+Разбивка расходов по моделям и стоимость одной задачи:
+
+```bash
+docker compose exec postgres psql -U card -d card -c \
+  "SELECT model, COUNT(*) AS calls, SUM(cost) AS total_cost FROM llm_calls GROUP BY model ORDER BY model;"
+docker compose exec postgres psql -U card -d card -c \
+  "SELECT SUM(cost) AS total_cost FROM llm_calls WHERE job_id = 'UUID_ЗАДАЧИ';"
+```
+
+API принимает `X-Request-ID` либо создаёт UUID и возвращает его в одноимённом заголовке. Идентификатор передаётся в Temporal; `job_id` связывает логи handler, activity и вызовов модели. Для поиска цепочки выберите `job_id` из ответа `POST /jobs` и найдите его в выводе API и worker.
+
+При запущенных PostgreSQL, Temporal, worker и LM Studio эталонный прогон выполняется командой:
+
+```bash
+make eval
+make eval FULL=1  # все пять документов
+```
+
+Без `FULL=1` используются документы из `eval_defaults` в `data/golden_cards.json`. Каждая карточка получает точность характеристик, корректность цитирования и оценку groundedness моделью-судьёй. Последняя метрика является оценкой модели, а не доказательством истинности. Скан без текстового слоя в полном прогоне отмечается как ожидаемый отказ и не входит в средние. После оценки runner автоматически отклоняет черновик, завершая workflow. Таблица печатается в терминал, а полный JSON с конфигурацией, карточками, деталями метрик, идентификаторами и стоимостью сохраняется в `evals/reports/`. В поле `weakest_metric` отчёт называет самую слабую метрику прогона и объясняет наблюдаемый результат.
+
 Первый запуск миграций выводит `Applied 001_enable_vector.sql`, повторный — `No new migrations`. Проверки состояния:
 
 ```bash

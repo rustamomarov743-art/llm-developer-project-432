@@ -17,6 +17,13 @@ class SearchFilters:
 
 
 @dataclass(frozen=True)
+class CitedFragment:
+    fragment_id: UUID
+    text: str
+    page: int
+
+
+@dataclass(frozen=True)
 class PendingFragment:
     id: UUID
     document_id: UUID
@@ -76,6 +83,21 @@ def _vector_literal(vector: list[float]) -> str:
 
 
 class FragmentsRepository:
+    def get_many(self, fragment_ids: list[UUID]) -> dict[UUID, CitedFragment]:
+        if not fragment_ids:
+            return {}
+        with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
+            rows = cursor.execute(
+                """
+                SELECT id AS fragment_id, text, page
+                FROM document_fragments
+                WHERE id = ANY(%s)
+                """,
+                (fragment_ids,),
+            ).fetchall()
+        fragments = [CitedFragment(**row) for row in rows]
+        return {fragment.fragment_id: fragment for fragment in fragments}
+
     def list_existing_ids(self, fragment_ids: list[UUID]) -> set[UUID]:
         if not fragment_ids:
             return set()

@@ -97,7 +97,10 @@ def test_document_job_creation_passes_document_ids_and_hint() -> None:
         response = client.post(
             "/jobs",
             json={"document_ids": [str(document_id)], "hint": "Чайник KTL-1700"},
-            headers={"Idempotency-Key": "documents-1"},
+            headers={
+                "Idempotency-Key": "documents-1",
+                "X-Request-ID": "request-documents-1",
+            },
         )
 
     app.dependency_overrides.clear()
@@ -107,7 +110,13 @@ def test_document_job_creation_passes_document_ids_and_hint() -> None:
     assert job.document_ids == [document_id]
     assert job.hint == "Чайник KTL-1700"
     assert temporal.arguments == [
-        [str(job.id), "", [str(document_id)], "Чайник KTL-1700"]
+        [
+            str(job.id),
+            "",
+            [str(document_id)],
+            "Чайник KTL-1700",
+            "request-documents-1",
+        ]
     ]
 
 

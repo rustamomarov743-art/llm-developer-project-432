@@ -1,3 +1,4 @@
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:1234/v1"
     llm_api_key: str = "lm-studio"
     llm_model: str = "local-model"
+    llm_input_price_per_million: Decimal = Decimal(0)
+    llm_output_price_per_million: Decimal = Decimal(0)
+    llm_utility_model: str = "local-model"
+    llm_utility_input_price_per_million: Decimal = Decimal(0)
+    llm_utility_output_price_per_million: Decimal = Decimal(0)
     llm_timeout_seconds: float = 120.0
     llm_max_attempts: int = 3
     llm_strict_schema: bool = True

@@ -322,3 +322,27 @@ def test_hybrid_filters_irrelevant_vectors_but_keeps_fulltext_matches(
     )
 
     assert [result.fragment_id for result in results] == [pending[1].id]
+
+
+def test_get_many_returns_cited_fragment_evidence(documents_database: None) -> None:
+    documents = DocumentsRepository()
+    document = documents.create_or_get("f" * 64, "cited.pdf", "cited.pdf")
+    documents.replace_fragments(
+        document.id,
+        [
+            Fragment(
+                text="Мощность 800 Вт",
+                page=1,
+                section="Характеристики",
+                article="BLD-800",
+                brand="МиксерПро",
+                position=0,
+            )
+        ],
+    )
+    fragment_id = FragmentsRepository().list_pending("test-model", document.id)[0].id
+
+    loaded = FragmentsRepository().get_many([fragment_id])
+
+    assert loaded[fragment_id].text == "Мощность 800 Вт"
+    assert loaded[fragment_id].page == 1

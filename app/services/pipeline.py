@@ -31,6 +31,7 @@ class LLM(Protocol):
         json_mode: bool = False,
         json_schema: dict | None = None,
         schema_name: str = "generic_object",
+        use_utility_model: bool = False,
     ) -> str: ...
 
 
@@ -129,7 +130,9 @@ class CardPipeline:
         raise RuntimeError("unreachable")
 
     async def review(self, facts: str, card: dict) -> ReviewResult:
-        response = await self._llm.generate(review_prompt(facts, card), json_mode=True)
+        response = await self._llm.generate(
+            review_prompt(facts, card), json_mode=True, use_utility_model=True
+        )
         payload = json.loads(response)
         review = ReviewResult(**payload)
         if review.decision not in {"approved", "rework"}:

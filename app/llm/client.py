@@ -2,11 +2,14 @@ import asyncio
 import json
 import random
 import time
+from uuid import UUID
 
 import structlog
 from openai import APIConnectionError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from app.core.config import Settings
+from app.llm.cost import calculate_cost
+from app.repositories.llm_calls import LLMCallsRepository
 
 logger = structlog.get_logger()
 
@@ -24,9 +27,15 @@ class NonRetryableLLMError(Exception):
 
 
 class LLMClient:
-    def __init__(self, settings: Settings, provider: AsyncOpenAI) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        provider: AsyncOpenAI,
+        calls: LLMCallsRepository | None = None,
+    ) -> None:
         self._settings = settings
         self._provider = provider
+        self._calls = calls
 
     async def generate(
         self,
@@ -35,7 +44,23 @@ class LLMClient:
         json_mode: bool = False,
         json_schema: dict | None = None,
         schema_name: str = "generic_object",
+        use_utility_model: bool = False,
     ) -> str:
+        model = (
+            self._settings.llm_utility_model
+            if use_utility_model
+            else self._settings.llm_model
+        )
+        input_price = (
+            self._settings.llm_utility_input_price_per_million
+            if use_utility_model
+            else self._settings.llm_input_price_per_million
+        )
+        output_price = (
+            self._settings.llm_utility_output_price_per_million
+            if use_utility_model
+            else self._settings.llm_output_price_per_million
+        )
         schema = json_schema or {"type": "object"}
         options = {}
         if json_mode and self._settings.llm_strict_schema:
@@ -57,23 +82,45 @@ class LLMClient:
             started = time.monotonic()
             try:
                 response = await self._provider.chat.completions.create(
-                    model=self._settings.llm_model,
+                    model=model,
                     messages=[{"role": "user", "content": content}],
                     timeout=self._settings.llm_timeout_seconds,
                     **options,
                 )
+                duration_seconds = time.monotonic() - started
+                if self._calls is not None:
+                    if response.usage is None:
+                        raise NonRetryableLLMError(
+                            "Model response did not include token usage"
+                        )
+                    context = structlog.contextvars.get_contextvars()
+                    job_id = context.get("job_id")
+                    self._calls.record(
+                        job_id=UUID(str(job_id)) if job_id is not None else None,
+                        request_id=context.get("request_id"),
+                        model=response.model,
+                        input_tokens=response.usage.prompt_tokens,
+                        output_tokens=response.usage.completion_tokens,
+                        cost=calculate_cost(
+                            input_tokens=response.usage.prompt_tokens,
+                            output_tokens=response.usage.completion_tokens,
+                            input_price_per_million=input_price,
+                            output_price_per_million=output_price,
+                        ),
+                        duration_ms=max(0, round(duration_seconds * 1000)),
+                    )
                 logger.info(
                     "llm_request_succeeded",
-                    model=self._settings.llm_model,
+                    model=model,
                     attempt=attempt + 1,
-                    duration_seconds=time.monotonic() - started,
+                    duration_seconds=duration_seconds,
                 )
                 return response.choices[0].message.content or ""
             except APIStatusError as error:
                 retryable = error.status_code in {408, 429} or error.status_code >= 500
                 logger.warning(
                     "llm_request_failed",
-                    model=self._settings.llm_model,
+                    model=model,
                     attempt=attempt + 1,
                     error_type=type(error).__name__,
                     retryable=retryable,
@@ -93,7 +140,7 @@ class LLMClient:
             except APITimeoutError as error:
                 logger.warning(
                     "llm_request_failed",
-                    model=self._settings.llm_model,
+                    model=model,
                     attempt=attempt + 1,
                     error_type=type(error).__name__,
                     retryable=True,
@@ -108,7 +155,7 @@ class LLMClient:
             except APIConnectionError as error:
                 logger.warning(
                     "llm_request_failed",
-                    model=self._settings.llm_model,
+                    model=model,
                     attempt=attempt + 1,
                     error_type=type(error).__name__,
                     retryable=True,

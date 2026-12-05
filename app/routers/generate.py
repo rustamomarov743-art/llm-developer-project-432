@@ -11,6 +11,7 @@ from app.llm.client import (
     NonRetryableLLMError,
     RetryableLLMError,
 )
+from app.repositories.llm_calls import LLMCallsRepository
 from app.schemas.jobs import GenerateRequest
 from app.services.pipeline import CardGenerationError, CardPipeline, PipelineResult
 
@@ -24,7 +25,7 @@ def get_pipeline() -> CardPipeline:
         api_key=settings.llm_api_key,
         max_retries=0,
     )
-    return CardPipeline(LLMClient(settings, provider))
+    return CardPipeline(LLMClient(settings, provider, LLMCallsRepository()))
 
 
 @router.post("/generate")

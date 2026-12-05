@@ -1,6 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
+import structlog
 from fastapi import APIRouter, Depends, Header, HTTPException
 from temporalio.client import Client
 from temporalio.exceptions import WorkflowAlreadyStartedError
@@ -13,6 +14,7 @@ from app.temporal.client import temporal_client
 from app.temporal.workflows import CardGenerationWorkflow
 
 router = APIRouter()
+logger = structlog.get_logger()
 
 
 def get_jobs_repository() -> JobsRepository:
@@ -42,6 +44,10 @@ async def create_job(
             409, "Idempotency key belongs to a different request"
         ) from None
 
+    request_id = structlog.contextvars.get_contextvars().get("request_id")
+    structlog.contextvars.bind_contextvars(job_id=str(job.id))
+    logger.info("job_created", status=job.status)
+
     try:
         await temporal.start_workflow(
             CardGenerationWorkflow.run,
@@ -50,6 +56,7 @@ async def create_job(
                 job.input_text,
                 [str(document_id) for document_id in job.document_ids] or None,
                 job.hint,
+                request_id,
             ],
             id=job.workflow_id,
             task_queue=settings.temporal_task_queue,

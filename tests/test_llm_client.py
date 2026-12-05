@@ -1,8 +1,11 @@
 import asyncio
 import json
+import uuid
+from decimal import Decimal
 
 import httpx
 import pytest
+import structlog
 from openai import AsyncOpenAI
 
 from app.core.config import Settings
@@ -351,3 +354,164 @@ def test_generate_retries_connection_error() -> None:
     asyncio.run(scenario())
 
     assert attempts == 2
+
+
+class RecordingCalls:
+    def __init__(self) -> None:
+        self.records: list[dict] = []
+
+    def record(self, **kwargs) -> None:
+        self.records.append(kwargs)
+
+
+def test_generate_records_usage_cost_and_request_context() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "id": "chat-accounted",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "test-model",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "Готово"},
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 1_000_000, "completion_tokens": 500_000},
+            },
+        )
+
+    async def scenario() -> None:
+        calls = RecordingCalls()
+        job_id = uuid.uuid4()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            provider = AsyncOpenAI(
+                api_key="test",
+                base_url="http://lm-studio.test/v1",
+                max_retries=0,
+                http_client=http,
+            )
+            client = LLMClient(
+                Settings(
+                    llm_model="test-model",
+                    llm_input_price_per_million=Decimal("2.50"),
+                    llm_output_price_per_million=Decimal("10.00"),
+                ),
+                provider=provider,
+                calls=calls,
+            )
+            structlog.contextvars.bind_contextvars(
+                job_id=str(job_id), request_id="request-accounted"
+            )
+            try:
+                assert await client.generate("Извлеки факты") == "Готово"
+            finally:
+                structlog.contextvars.clear_contextvars()
+
+        assert len(calls.records) == 1
+        record = calls.records[0]
+        assert record["job_id"] == job_id
+        assert record["request_id"] == "request-accounted"
+        assert record["model"] == "test-model"
+        assert record["input_tokens"] == 1_000_000
+        assert record["output_tokens"] == 500_000
+        assert record["cost"] == Decimal("7.50")
+        assert record["duration_ms"] >= 0
+
+    asyncio.run(scenario())
+
+
+def test_generate_uses_utility_model_and_prices() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "id": "chat-utility",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "utility-model",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "Готово"},
+                        "finish_reason": "stop",
+                    }
+                ],
+                "usage": {"prompt_tokens": 1_000_000, "completion_tokens": 1_000_000},
+            },
+        )
+
+    async def scenario() -> None:
+        calls = RecordingCalls()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            provider = AsyncOpenAI(
+                api_key="test",
+                base_url="http://lm-studio.test/v1",
+                max_retries=0,
+                http_client=http,
+            )
+            client = LLMClient(
+                Settings(
+                    llm_model="primary-model",
+                    llm_utility_model="utility-model",
+                    llm_input_price_per_million=Decimal(10),
+                    llm_output_price_per_million=Decimal(20),
+                    llm_utility_input_price_per_million=Decimal("0.20"),
+                    llm_utility_output_price_per_million=Decimal("0.80"),
+                ),
+                provider=provider,
+                calls=calls,
+            )
+
+            await client.generate("Проверь", use_utility_model=True)
+
+        assert calls.records[0]["model"] == "utility-model"
+        assert calls.records[0]["cost"] == Decimal("1.00")
+
+    asyncio.run(scenario())
+
+    assert json.loads(requests[0].content)["model"] == "utility-model"
+
+
+def test_generate_rejects_successful_response_without_usage_when_accounted() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "id": "chat-without-usage",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "test-model",
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": "Готово"},
+                        "finish_reason": "stop",
+                    }
+                ],
+            },
+        )
+
+    async def scenario() -> None:
+        calls = RecordingCalls()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            provider = AsyncOpenAI(
+                api_key="test",
+                base_url="http://lm-studio.test/v1",
+                max_retries=0,
+                http_client=http,
+            )
+            client = LLMClient(Settings(), provider=provider, calls=calls)
+
+            with pytest.raises(NonRetryableLLMError, match="token usage"):
+                await client.generate("Проверь учёт")
+
+        assert calls.records == []
+
+    asyncio.run(scenario())

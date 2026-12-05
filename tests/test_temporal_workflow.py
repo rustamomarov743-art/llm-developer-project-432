@@ -25,6 +25,7 @@ async def wait_for_state(handle, expected: str) -> None:
 def test_workflow_waits_for_confirmation_and_completes() -> None:
     statuses: list[str] = []
     results: list[dict] = []
+    request_ids: list[str | None] = []
     card = valid_card_payload(
         title=None,
         description=None,
@@ -43,23 +44,31 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
         review_comments: list[str] | None = None,
         error: str | None = None,
         revision_count: int | None = None,
+        request_id: str | None = None,
     ) -> None:
         statuses.append(status)
         if status == "awaiting_confirmation" and result is not None:
             results.append(result)
 
     @activity.defn(name="extract_facts")
-    async def extract_facts(text: str) -> str:
+    async def extract_facts(text: str, request_id: str | None = None) -> str:
+        request_ids.append(request_id)
         return "Факты"
 
     @activity.defn(name="generate_card")
     async def generate_card(
-        facts: str, current_card: dict | None, comments: list[str]
+        facts: str,
+        current_card: dict | None,
+        comments: list[str],
+        use_source_aliases: bool = False,
+        request_id: str | None = None,
     ) -> dict:
         return card
 
     @activity.defn(name="review_card")
-    async def review_card(facts: str, card: dict) -> ReviewResult:
+    async def review_card(
+        facts: str, card: dict, request_id: str | None = None
+    ) -> ReviewResult:
         return ReviewResult(decision="approved", comments=[])
 
     async def scenario() -> None:
@@ -80,7 +89,13 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
                 ):
                     handle = await env.client.start_workflow(
                         CardGenerationWorkflow.run,
-                        args=[str(uuid.uuid4()), "Товар"],
+                        args=[
+                            str(uuid.uuid4()),
+                            "Товар",
+                            None,
+                            None,
+                            "request-workflow-1",
+                        ],
                         id=f"test-{uuid.uuid4()}",
                         task_queue=task_queue,
                     )
@@ -100,6 +115,7 @@ def test_workflow_waits_for_confirmation_and_completes() -> None:
         "completed",
     ]
     assert results == [card]
+    assert request_ids == ["request-workflow-1"]
 
 
 def test_workflow_reworks_card_and_accepts_rejection() -> None:
@@ -120,23 +136,30 @@ def test_workflow_reworks_card_and_accepts_rejection() -> None:
         review_comments: list[str] | None = None,
         error: str | None = None,
         revision_count: int | None = None,
+        request_id: str | None = None,
     ) -> None:
         statuses.append(status)
         if status == "awaiting_confirmation":
             revisions.append(revision_count)
 
     @activity.defn(name="extract_facts")
-    async def extract_facts(text: str) -> str:
+    async def extract_facts(text: str, request_id: str | None = None) -> str:
         return "Факты"
 
     @activity.defn(name="generate_card")
     async def generate_card(
-        facts: str, current_card: dict | None, comments: list[str]
+        facts: str,
+        current_card: dict | None,
+        comments: list[str],
+        use_source_aliases: bool = False,
+        request_id: str | None = None,
     ) -> dict:
         return valid_card_payload(title="Исправленный" if current_card else "Черновик")
 
     @activity.defn(name="review_card")
-    async def review_card(facts: str, card: dict) -> ReviewResult:
+    async def review_card(
+        facts: str, card: dict, request_id: str | None = None
+    ) -> ReviewResult:
         return next(reviews)
 
     async def scenario() -> None:
@@ -193,23 +216,30 @@ def test_workflow_marks_job_failed_after_activity_error() -> None:
         review_comments: list[str] | None = None,
         error: str | None = None,
         revision_count: int | None = None,
+        request_id: str | None = None,
     ) -> None:
         statuses.append(status)
         if status == "failed":
             errors.append(error)
 
     @activity.defn(name="extract_facts")
-    async def extract_facts(text: str) -> str:
+    async def extract_facts(text: str, request_id: str | None = None) -> str:
         raise ApplicationError("provider unavailable", non_retryable=True)
 
     @activity.defn(name="generate_card")
     async def generate_card(
-        facts: str, current_card: dict | None, comments: list[str]
+        facts: str,
+        current_card: dict | None,
+        comments: list[str],
+        use_source_aliases: bool = False,
+        request_id: str | None = None,
     ) -> dict:
         raise AssertionError("must not run")
 
     @activity.defn(name="review_card")
-    async def review_card(facts: str, card: dict) -> ReviewResult:
+    async def review_card(
+        facts: str, card: dict, request_id: str | None = None
+    ) -> ReviewResult:
         raise AssertionError("must not run")
 
     async def scenario() -> None:

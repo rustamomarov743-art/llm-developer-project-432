@@ -23,6 +23,9 @@ run = "uv run python -m app.temporal.worker"
 [tasks.index-documents]
 run = "uv run python -m app.services.index_documents"
 
+[tasks.eval]
+run = "uv run python -m evals.run"
+
 [tasks.infra]
 run = "docker compose up -d"
 

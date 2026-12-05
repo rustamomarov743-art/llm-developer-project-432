@@ -13,6 +13,7 @@ class FakeLLM:
         self._responses = iter(responses)
         self.prompts: list[str] = []
         self.schemas: list[dict | None] = []
+        self.utility_flags: list[bool] = []
 
     async def generate(
         self,
@@ -21,9 +22,11 @@ class FakeLLM:
         json_mode: bool = False,
         json_schema: dict | None = None,
         schema_name: str = "generic_object",
+        use_utility_model: bool = False,
     ) -> str:
         self.prompts.append(prompt)
         self.schemas.append(json_schema)
+        self.utility_flags.append(use_utility_model)
         return next(self._responses)
 
 
@@ -47,6 +50,7 @@ def test_pipeline_generates_and_reviews_card() -> None:
     assert "Чайник на 12 В" in llm.prompts[0]
     assert "Напряжение: 12 В" in llm.prompts[2]
     assert llm.schemas[1] == ProductCard.model_json_schema()
+    assert llm.utility_flags == [False, False, True]
 
 
 def test_pipeline_reworks_card_with_review_comments() -> None:

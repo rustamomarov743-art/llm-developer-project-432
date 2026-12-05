@@ -101,3 +101,34 @@ def test_synchronous_generation_returns_incomplete_low_confidence_draft() -> Non
     assert card == payload
     assert card["missing_fields"]
     assert card["confidence"] < 0.7
+
+
+def test_request_id_is_returned_and_bound_to_pipeline_context() -> None:
+    class ContextPipeline:
+        def __init__(self) -> None:
+            self.request_id: str | None = None
+
+        async def run(self, text: str) -> PipelineResult:
+            import structlog
+
+            self.request_id = structlog.contextvars.get_contextvars().get("request_id")
+            return PipelineResult(
+                card=valid_card_payload(),
+                review=ReviewResult(decision="approved", comments=[]),
+                revision_count=0,
+            )
+
+    pipeline = ContextPipeline()
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/generate",
+            json={"text": "Чайник на 12 В"},
+            headers={"X-Request-ID": "request-from-client"},
+        )
+
+    app.dependency_overrides.clear()
+    assert response.status_code == 200
+    assert response.headers["X-Request-ID"] == "request-from-client"
+    assert pipeline.request_id == "request-from-client"

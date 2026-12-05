@@ -67,27 +67,28 @@ def test_grounded_workflow_reworks_invalid_source_and_completes() -> None:
         review_comments: list[str] | None = None,
         error: str | None = None,
         revision_count: int | None = None,
+        request_id: str | None = None,
     ) -> None:
         statuses.append(status)
 
     @activity.defn(name="parse_documents")
-    def parse_documents(document_ids: list[str]) -> None:
+    def parse_documents(document_ids: list[str], request_id: str | None = None) -> None:
         prepared.append(f"parse:{','.join(document_ids)}")
 
     @activity.defn(name="index_documents")
-    def index_documents(document_ids: list[str]) -> None:
+    def index_documents(document_ids: list[str], request_id: str | None = None) -> None:
         prepared.append(f"index:{','.join(document_ids)}")
 
     @activity.defn(name="search_generation_context")
     def search_generation_context(
-        document_ids: list[str], hint: str | None
+        document_ids: list[str], hint: str | None, request_id: str | None = None
     ) -> GenerationContext:
         assert document_ids == [str(DOCUMENT_ID)]
         assert hint == "Чайник"
         return context
 
     @activity.defn(name="extract_facts")
-    async def extract_facts(text: str) -> str:
+    async def extract_facts(text: str, request_id: str | None = None) -> str:
         assert text == context.text
         return "Извлечённые факты без идентификатора"
 
@@ -97,6 +98,7 @@ def test_grounded_workflow_reworks_invalid_source_and_completes() -> None:
         current_card: dict | None,
         comments: list[str],
         use_source_aliases: bool = False,
+        request_id: str | None = None,
     ) -> dict:
         assert use_source_aliases
         assert context.text in facts
@@ -115,7 +117,9 @@ def test_grounded_workflow_reworks_invalid_source_and_completes() -> None:
         return []
 
     @activity.defn(name="review_card")
-    async def review_card(facts: str, card: dict) -> ReviewResult:
+    async def review_card(
+        facts: str, card: dict, request_id: str | None = None
+    ) -> ReviewResult:
         assert "S1" in facts
         assert str(SHOWN_ID) not in facts
         assert "Объём: 1 л" in facts

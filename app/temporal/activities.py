@@ -8,6 +8,7 @@ from app.llm.client import LLMClient
 from app.repositories.documents import DocumentsRepository
 from app.repositories.fragments import FragmentsRepository, SearchFilters
 from app.repositories.jobs import JobsRepository
+from app.repositories.llm_calls import LLMCallsRepository
 from app.schemas.cards import ProductCard
 from app.services.document_processing import DocumentProcessor
 from app.services.document_processing.errors import DocumentProcessingError
@@ -31,14 +32,18 @@ _indexing_service: IndexingService | None = None
 _search_service: SearchService | None = None
 
 
-def log_activity(event: str, stage: str) -> None:
+def log_activity(event: str, stage: str, request_id: str | None = None) -> None:
     info = activity.info()
-    logger.info(
-        event,
-        job_id=info.workflow_id.removeprefix("job-"),
-        workflow_id=info.workflow_id,
-        stage=stage,
-    )
+    structlog.contextvars.clear_contextvars()
+    context = {
+        "job_id": info.workflow_id.removeprefix("job-"),
+        "workflow_id": info.workflow_id,
+        "stage": stage,
+    }
+    if request_id is not None:
+        context["request_id"] = request_id
+    structlog.contextvars.bind_contextvars(**context)
+    logger.info(event)
 
 
 def pipeline() -> CardPipeline:
@@ -51,15 +56,15 @@ def pipeline() -> CardPipeline:
             api_key=settings.llm_api_key,
             max_retries=0,
         )
-        _pipeline = CardPipeline(LLMClient(settings, provider))
+        _pipeline = CardPipeline(LLMClient(settings, provider, LLMCallsRepository()))
     return _pipeline
 
 
 @activity.defn
-async def extract_facts(text: str) -> str:
-    log_activity("llm_activity_started", "extracting")
+async def extract_facts(text: str, request_id: str | None = None) -> str:
+    log_activity("llm_activity_started", "extracting", request_id)
     result = await pipeline().extract(text)
-    log_activity("llm_activity_completed", "extracting")
+    log_activity("llm_activity_completed", "extracting", request_id)
     return result
 
 
@@ -69,20 +74,23 @@ async def generate_card(
     current_card: dict | None,
     comments: list[str],
     use_source_aliases: bool = False,
+    request_id: str | None = None,
 ) -> dict:
-    log_activity("llm_activity_started", "generating")
+    log_activity("llm_activity_started", "generating", request_id)
     result = await pipeline().generate(
         facts, current_card, comments, use_source_aliases=use_source_aliases
     )
-    log_activity("llm_activity_completed", "generating")
+    log_activity("llm_activity_completed", "generating", request_id)
     return result
 
 
 @activity.defn
-async def review_card(facts: str, card: dict) -> ReviewResult:
-    log_activity("llm_activity_started", "reviewing")
+async def review_card(
+    facts: str, card: dict, request_id: str | None = None
+) -> ReviewResult:
+    log_activity("llm_activity_started", "reviewing", request_id)
     result = await pipeline().review(facts, card)
-    log_activity("llm_activity_completed", "reviewing")
+    log_activity("llm_activity_completed", "reviewing", request_id)
     return result
 
 
@@ -94,8 +102,9 @@ def update_job_status(
     review_comments: list[str] | None = None,
     error: str | None = None,
     revision_count: int | None = None,
+    request_id: str | None = None,
 ) -> None:
-    log_activity("job_status_update", status)
+    log_activity("job_status_update", status, request_id)
     JobsRepository().update(
         UUID(job_id),
         status,
@@ -114,15 +123,19 @@ def indexing_service() -> IndexingService:
 
 
 @activity.defn
-def parse_documents(document_ids: list[str]) -> None:
+def parse_documents(document_ids: list[str], request_id: str | None = None) -> None:
+    log_activity("document_activity_started", "parsing", request_id)
     for document_id in document_ids:
         process_document(document_id)
+    log_activity("document_activity_completed", "parsing", request_id)
 
 
 @activity.defn
-def index_documents(document_ids: list[str]) -> None:
+def index_documents(document_ids: list[str], request_id: str | None = None) -> None:
+    log_activity("document_activity_started", "indexing", request_id)
     for document_id in document_ids:
         index_document(document_id)
+    log_activity("document_activity_completed", "indexing", request_id)
 
 
 def search_service() -> SearchService:
@@ -146,8 +159,9 @@ def search_service() -> SearchService:
 
 @activity.defn
 def search_generation_context(
-    document_ids: list[str], hint: str | None
+    document_ids: list[str], hint: str | None, request_id: str | None = None
 ) -> GenerationContext:
+    log_activity("search_activity_started", "searching", request_id)
     documents = []
     for document_id in document_ids:
         document = DocumentsRepository().get(UUID(document_id))
@@ -164,10 +178,12 @@ def search_generation_context(
         limit=settings.generation_search_limit,
         min_score=None,
     )
-    return build_generation_context(
+    context = build_generation_context(
         results,
         max_chars=settings.generation_context_max_chars,
     )
+    log_activity("search_activity_completed", "searching", request_id)
+    return context
 
 
 @activity.defn

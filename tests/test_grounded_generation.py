@@ -183,6 +183,7 @@ def test_document_generation_with_fake_llm_and_real_database(
         review_comments: list[str] | None = None,
         error: str | None = None,
         revision_count: int | None = None,
+        request_id: str | None = None,
     ) -> None:
         statuses.append(status)
         repository.update(
@@ -195,16 +196,16 @@ def test_document_generation_with_fake_llm_and_real_database(
         )
 
     @activity.defn(name="parse_documents")
-    def parse_documents(document_ids: list[str]) -> None:
+    def parse_documents(document_ids: list[str], request_id: str | None = None) -> None:
         assert document_ids == [str(document_id)]
 
     @activity.defn(name="index_documents")
-    def index_documents(document_ids: list[str]) -> None:
+    def index_documents(document_ids: list[str], request_id: str | None = None) -> None:
         assert document_ids == [str(document_id)]
 
     @activity.defn(name="search_generation_context")
     def search_generation_context(
-        document_ids: list[str], hint: str | None
+        document_ids: list[str], hint: str | None, request_id: str | None = None
     ) -> GenerationContext:
         service = SearchService(
             FragmentsRepository(),
@@ -226,7 +227,7 @@ def test_document_generation_with_fake_llm_and_real_database(
         return build_generation_context(results, max_chars=12_000)
 
     @activity.defn(name="extract_facts")
-    async def extract_facts(text: str) -> str:
+    async def extract_facts(text: str, request_id: str | None = None) -> str:
         return await pipeline.extract(text)
 
     @activity.defn(name="generate_card")
@@ -235,6 +236,7 @@ def test_document_generation_with_fake_llm_and_real_database(
         current_card: dict | None,
         comments: list[str],
         use_source_aliases: bool = False,
+        request_id: str | None = None,
     ) -> dict:
         return await pipeline.generate(
             facts, current_card, comments, use_source_aliases=use_source_aliases
@@ -253,7 +255,9 @@ def test_document_generation_with_fake_llm_and_real_database(
         )
 
     @activity.defn(name="review_card")
-    async def review_card(facts: str, card: dict) -> ReviewResult:
+    async def review_card(
+        facts: str, card: dict, request_id: str | None = None
+    ) -> ReviewResult:
         return await pipeline.review(facts, card)
 
     async def scenario() -> None:

@@ -1,0 +1,392 @@
+{
+  "run_id": "20261205T171716-1ce7665e",
+  "created_at": "2026-12-05T17:17:16.635565+00:00",
+  "configuration": {
+    "full": false,
+    "documents": [
+      "blender_passport.pdf",
+      "kettle_manual.pdf"
+    ],
+    "primary_model": "local-model",
+    "utility_model": "local-model",
+    "generation_context_max_chars": 12000,
+    "generation_search_limit": 20
+  },
+  "documents": [
+    {
+      "filename": "blender_passport.pdf",
+      "document_id": "5e99b940-9c78-4ad4-abfc-689c07cafd04",
+      "job_id": "606cdcef-51fb-43d9-b46a-960ca25e5595",
+      "request_id": "evaluation-20261205T171716-1ce7665e-606cdcef-51fb-43d9-b46a-960ca25e5595",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": null,
+        "sources": [
+          {
+            "page": null,
+            "quote": "Гарантия\n24 месяца\nСтрана-производитель\nКитай",
+            "document": "ПАСПОРТ ИЗДЕЛИЯ\nБлендер погружной «МиксерПро 800»",
+            "fragment_id": "300722fb-3c84-4395-9719-78e990d418ee"
+          }
+        ],
+        "confidence": 1.0,
+        "description": null,
+        "missing_fields": [],
+        "characteristics": {
+          "Цвет": "графитовый",
+          "Гарантия": "24 месяца",
+          "Страна-производитель": "Китай"
+        }
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 0.25,
+          "matched": 3,
+          "total": 12,
+          "details": [
+            {
+              "field": "Модель",
+              "expected": "МиксерПро 800",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Артикул",
+              "expected": "BLD-800",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Мощность",
+              "expected": "800 Вт",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Количество скоростей",
+              "expected": "6",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Турбо-режим",
+              "expected": "есть",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Материал ножки",
+              "expected": "нержавеющая сталь",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Объём мерного стакана",
+              "expected": "1,5 л",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Питание",
+              "expected": "220 В, 50 Гц",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Вес",
+              "expected": "1,2 кг",
+              "actual": null,
+              "match": false
+            },
+            {
+              "field": "Цвет",
+              "expected": "графитовый",
+              "actual": "графитовый",
+              "match": true
+            },
+            {
+              "field": "Гарантия",
+              "expected": "24 месяца",
+              "actual": "24 месяца",
+              "match": true
+            },
+            {
+              "field": "Страна-производитель",
+              "expected": "Китай",
+              "actual": "Китай",
+              "match": true
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 1.0,
+          "matched": 2,
+          "total": 2,
+          "details": [
+            {
+              "field": "Мощность",
+              "supported": true,
+              "fragment_id": "300722fb-3c84-4395-9719-78e990d418ee"
+            },
+            {
+              "field": "Гарантия",
+              "supported": true,
+              "fragment_id": "300722fb-3c84-4395-9719-78e990d418ee"
+            }
+          ]
+        },
+        "groundedness": {
+          "score": 1.0,
+          "matched": 3,
+          "total": 3,
+          "details": [
+            {
+              "claim_id": "C1",
+              "claim": "Цвет: графитовый",
+              "supported": true,
+              "reason": "Цвет указан как графитовый в документе."
+            },
+            {
+              "claim_id": "C2",
+              "claim": "Гарантия: 24 месяца",
+              "supported": true,
+              "reason": "Гарантия указана как 24 месяца в документе."
+            },
+            {
+              "claim_id": "C3",
+              "claim": "Страна-производитель: Китай",
+              "supported": true,
+              "reason": "Страна-производитель указана как Китай в документе."
+            }
+          ]
+        }
+      },
+      "missing_fields": {
+        "expected": [],
+        "actual": [],
+        "match": true
+      }
+    },
+    {
+      "filename": "kettle_manual.pdf",
+      "document_id": "82fe9bfa-cd7f-4af6-835e-4e71260f609a",
+      "job_id": "3193f2a5-35b0-486a-b1b7-c83bc8b5a849",
+      "request_id": "evaluation-20261205T171716-1ce7665e-3193f2a5-35b0-486a-b1b7-c83bc8b5a849",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": "Электрочайник КеттлПро 1.7",
+        "sources": [
+          {
+            "page": null,
+            "quote": "Гарантия\n12 месяцев",
+            "document": "ПАСПОРТ ИЗДЕЛИЯ\nЧайник электрический «КеттлПро 1.7»\nЭлектрочайник КеттлПро 1.7 с закрытой нагревательной спиралью из нержавеющей стали.\nДвойная стенка корпуса: металл снаружи, термостойкий пластик внутри — корпус не\nобжигает. Откидная крышка с блокировкой, фильтр от накипи в носике.",
+            "fragment_id": "7cc42763-26af-4469-b874-ba57244276c9"
+          }
+        ],
+        "confidence": 0.9,
+        "description": "Описание электрочайника КеттлПро 1.7.",
+        "missing_fields": [
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "characteristics": {
+          "Вес": "0,9 кг",
+          "Объём": "1,7 л",
+          "Модель": "КеттлПро 1.7",
+          "Артикул": "KTL-1700",
+          "Питание": "220 В, 50 Гц",
+          "Гарантия": "12 месяцев",
+          "Мощность": "2200 Вт",
+          "Тип нагревателя": "закрытая спираль",
+          "Материал корпуса": "нержавеющая сталь / пластик"
+        }
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 1.0,
+          "matched": 9,
+          "total": 9,
+          "details": [
+            {
+              "field": "Модель",
+              "expected": "КеттлПро 1.7",
+              "actual": "КеттлПро 1.7",
+              "match": true
+            },
+            {
+              "field": "Артикул",
+              "expected": "KTL-1700",
+              "actual": "KTL-1700",
+              "match": true
+            },
+            {
+              "field": "Мощность",
+              "expected": "2200 Вт",
+              "actual": "2200 Вт",
+              "match": true
+            },
+            {
+              "field": "Объём",
+              "expected": "1,7 л",
+              "actual": "1,7 л",
+              "match": true
+            },
+            {
+              "field": "Материал корпуса",
+              "expected": "нержавеющая сталь / пластик",
+              "actual": "нержавеющая сталь / пластик",
+              "match": true
+            },
+            {
+              "field": "Тип нагревателя",
+              "expected": "закрытая спираль",
+              "actual": "закрытая спираль",
+              "match": true
+            },
+            {
+              "field": "Питание",
+              "expected": "220 В, 50 Гц",
+              "actual": "220 В, 50 Гц",
+              "match": true
+            },
+            {
+              "field": "Вес",
+              "expected": "0,9 кг",
+              "actual": "0,9 кг",
+              "match": true
+            },
+            {
+              "field": "Гарантия",
+              "expected": "12 месяцев",
+              "actual": "12 месяцев",
+              "match": true
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 1.0,
+          "matched": 1,
+          "total": 1,
+          "details": [
+            {
+              "field": "Мощность",
+              "supported": true,
+              "fragment_id": "7cc42763-26af-4469-b874-ba57244276c9"
+            }
+          ]
+        },
+        "groundedness": {
+          "score": 1.0,
+          "matched": 11,
+          "total": 11,
+          "details": [
+            {
+              "claim_id": "C1",
+              "claim": "Название: Электрочайник КеттлПро 1.7",
+              "supported": true,
+              "reason": "Название указано в карточке."
+            },
+            {
+              "claim_id": "C2",
+              "claim": "Описание: Описание электрочайника КеттлПро 1.7.",
+              "supported": true,
+              "reason": "Описание электрочайника КеттлПро 1.7 приведено в карточке."
+            },
+            {
+              "claim_id": "C3",
+              "claim": "Вес: 0,9 кг",
+              "supported": true,
+              "reason": "Вес указан в технических характеристиках."
+            },
+            {
+              "claim_id": "C4",
+              "claim": "Объём: 1,7 л",
+              "supported": true,
+              "reason": "Объём указан в технических характеристиках."
+            },
+            {
+              "claim_id": "C5",
+              "claim": "Модель: КеттлПро 1.7",
+              "supported": true,
+              "reason": "Модель указана в карточке и технических характеристиках."
+            },
+            {
+              "claim_id": "C6",
+              "claim": "Артикул: KTL-1700",
+              "supported": true,
+              "reason": "Артикул указан в карточке и технических характеристиках."
+            },
+            {
+              "claim_id": "C7",
+              "claim": "Питание: 220 В, 50 Гц",
+              "supported": true,
+              "reason": "Питание указано в технических характеристиках."
+            },
+            {
+              "claim_id": "C8",
+              "claim": "Гарантия: 12 месяцев",
+              "supported": true,
+              "reason": "Гарантия указана в карточке и технических характеристиках."
+            },
+            {
+              "claim_id": "C9",
+              "claim": "Мощность: 2200 Вт",
+              "supported": true,
+              "reason": "Мощность указана в технических характеристиках."
+            },
+            {
+              "claim_id": "C10",
+              "claim": "Тип нагревателя: закрытая спираль",
+              "supported": true,
+              "reason": "Тип нагревателя указан в технических характеристиках."
+            },
+            {
+              "claim_id": "C11",
+              "claim": "Материал корпуса: нержавеющая сталь / пластик",
+              "supported": true,
+              "reason": "Материал корпуса указан в технических характеристиках."
+            }
+          ]
+        }
+      },
+      "missing_fields": {
+        "expected": [
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "actual": [
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "match": true
+      }
+    }
+  ],
+  "averages": {
+    "characteristic_accuracy": 0.625,
+    "citation_correctness": 1.0,
+    "groundedness": 1.0
+  },
+  "weakest_metric": {
+    "name": "characteristic_accuracy",
+    "score": 0.625,
+    "explanation": "Часть ожидаемых значений отсутствует в карточках или отличается от эталона."
+  },
+  "total_cost": "0E-12",
+  "notes": [
+    "Groundedness is an LLM-judge estimate, not independent proof of truth.",
+    "Expected parse failures are excluded from metric averages."
+  ]
+}
