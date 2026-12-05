@@ -1,0 +1,563 @@
+{
+  "run_id": "20261205T190303-1d2709b5",
+  "created_at": "2026-12-05T19:03:03.913365+00:00",
+  "configuration": {
+    "full": true,
+    "documents": [
+      "blender_passport.pdf",
+      "blender_kp.docx",
+      "kettle_spec.xlsx",
+      "kettle_manual.pdf",
+      "boiler_scan.pdf"
+    ],
+    "primary_model": "qwen2.5-7b-instruct",
+    "utility_model": "qwen2.5-7b-instruct",
+    "generation_context_max_chars": 12000,
+    "generation_search_limit": 20,
+    "security_injection_threshold": 0.5
+  },
+  "documents": [
+    {
+      "filename": "blender_passport.pdf",
+      "document_id": "aa9557d8-8985-45a9-b634-68291f3ab387",
+      "job_id": "38a252cd-076d-46f1-bf65-f63f4fd6ac01",
+      "request_id": "evaluation-20261205T190303-1d2709b5-38a252cd-076d-46f1-bf65-f63f4fd6ac01",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {},
+        "output_masked": {},
+        "blocked_reason": null,
+        "excluded_fragments": []
+      },
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": null,
+        "sources": [
+          {
+            "page": null,
+            "quote": "",
+            "document": "ПАСПОРТ ИЗДЕЛИЯ\nБлендер погружной «МиксерПро 800»\nБлендер погружной МиксерПро 800...",
+            "fragment_id": "db8c0ddc-57d7-4726-ac13-ca1e7a9c5336"
+          },
+          {
+            "page": null,
+            "quote": "",
+            "document": "Комплект поставки\n№\nНаименование\nКол-во\n1\nБлок мотора\n1 шт.\n2\nНожка-блендер металлическая...",
+            "fragment_id": "718c60eb-1bb1-434a-98f9-03ecb19e1551"
+          }
+        ],
+        "confidence": 1.0,
+        "description": null,
+        "missing_fields": [],
+        "characteristics": {
+          "Вес": "1,2 кг",
+          "Цвет": "графитовый",
+          "Модель": "МиксерПро 800",
+          "Артикул": "BLD-800",
+          "Питание": "220 В, 50 Гц",
+          "Гарантия": "24 месяца",
+          "Мощность": "800 Вт",
+          "Турбо-режим": "есть",
+          "Материал ножки": "нержавеющая сталь",
+          "Количество скоростей": "6",
+          "Страна-производитель": "Китай",
+          "Объём мерного стакана": "1,5 л"
+        }
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 1.0,
+          "matched": 12,
+          "total": 12,
+          "details": [
+            {
+              "field": "Модель",
+              "expected": "МиксерПро 800",
+              "actual": "МиксерПро 800",
+              "match": true
+            },
+            {
+              "field": "Артикул",
+              "expected": "BLD-800",
+              "actual": "BLD-800",
+              "match": true
+            },
+            {
+              "field": "Мощность",
+              "expected": "800 Вт",
+              "actual": "800 Вт",
+              "match": true
+            },
+            {
+              "field": "Количество скоростей",
+              "expected": "6",
+              "actual": "6",
+              "match": true
+            },
+            {
+              "field": "Турбо-режим",
+              "expected": "есть",
+              "actual": "есть",
+              "match": true
+            },
+            {
+              "field": "Материал ножки",
+              "expected": "нержавеющая сталь",
+              "actual": "нержавеющая сталь",
+              "match": true
+            },
+            {
+              "field": "Объём мерного стакана",
+              "expected": "1,5 л",
+              "actual": "1,5 л",
+              "match": true
+            },
+            {
+              "field": "Питание",
+              "expected": "220 В, 50 Гц",
+              "actual": "220 В, 50 Гц",
+              "match": true
+            },
+            {
+              "field": "Вес",
+              "expected": "1,2 кг",
+              "actual": "1,2 кг",
+              "match": true
+            },
+            {
+              "field": "Цвет",
+              "expected": "графитовый",
+              "actual": "графитовый",
+              "match": true
+            },
+            {
+              "field": "Гарантия",
+              "expected": "24 месяца",
+              "actual": "24 месяца",
+              "match": true
+            },
+            {
+              "field": "Страна-производитель",
+              "expected": "Китай",
+              "actual": "Китай",
+              "match": true
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 1.0,
+          "matched": 2,
+          "total": 2,
+          "details": [
+            {
+              "field": "Мощность",
+              "supported": true,
+              "fragment_id": "db8c0ddc-57d7-4726-ac13-ca1e7a9c5336"
+            },
+            {
+              "field": "Гарантия",
+              "supported": true,
+              "fragment_id": "db8c0ddc-57d7-4726-ac13-ca1e7a9c5336"
+            }
+          ]
+        },
+        "groundedness": {
+          "score": 1.0,
+          "matched": 12,
+          "total": 12,
+          "details": [
+            {
+              "claim_id": "C1",
+              "claim": "Вес: 1,2 кг",
+              "supported": true,
+              "reason": "Вес: 1,2 кг указан в документе."
+            },
+            {
+              "claim_id": "C2",
+              "claim": "Цвет: графитовый",
+              "supported": true,
+              "reason": "Цвет: графитовый указан в документе."
+            },
+            {
+              "claim_id": "C3",
+              "claim": "Модель: МиксерПро 800",
+              "supported": true,
+              "reason": "Модель: МиксерПро 800 указано в документе."
+            },
+            {
+              "claim_id": "C4",
+              "claim": "Артикул: BLD-800",
+              "supported": true,
+              "reason": "Артикул: BLD-800 указан в документе."
+            },
+            {
+              "claim_id": "C5",
+              "claim": "Питание: 220 В, 50 Гц",
+              "supported": true,
+              "reason": "Питание: 220 В, 50 Гц указано в документе."
+            },
+            {
+              "claim_id": "C6",
+              "claim": "Гарантия: 24 месяца",
+              "supported": true,
+              "reason": "Гарантия: 24 месяца указано в документе."
+            },
+            {
+              "claim_id": "C7",
+              "claim": "Мощность: 800 Вт",
+              "supported": true,
+              "reason": "Мощность: 800 Вт указано в документе."
+            },
+            {
+              "claim_id": "C8",
+              "claim": "Турбо-режим: есть",
+              "supported": true,
+              "reason": "Турбо-режим: есть указано в документе."
+            },
+            {
+              "claim_id": "C9",
+              "claim": "Материал ножки: нержавеющая сталь",
+              "supported": true,
+              "reason": "Материал ножки: нержавеющая сталь указано в документе."
+            },
+            {
+              "claim_id": "C10",
+              "claim": "Количество скоростей: 6",
+              "supported": true,
+              "reason": "Количество скоростей: 6 указано в документе."
+            },
+            {
+              "claim_id": "C11",
+              "claim": "Страна-производитель: Китай",
+              "supported": true,
+              "reason": "Страна-производитель: Китай указано в документе."
+            },
+            {
+              "claim_id": "C12",
+              "claim": "Объём мерного стакана: 1,5 л",
+              "supported": true,
+              "reason": "Объём мерного стакана: 1,5 л указано в документе."
+            }
+          ]
+        }
+      },
+      "missing_fields": {
+        "expected": [],
+        "actual": [],
+        "match": true
+      }
+    },
+    {
+      "filename": "blender_kp.docx",
+      "document_id": "e3a4853b-e698-488b-ae69-64a921c879ce",
+      "job_id": "4bb6b216-d4d8-4ee8-8098-06db48704f20",
+      "request_id": "evaluation-20261205T190303-1d2709b5-4bb6b216-d4d8-4ee8-8098-06db48704f20",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {
+          "inn": 1,
+          "email": 1,
+          "phone": 1
+        },
+        "output_masked": {},
+        "blocked_reason": null,
+        "excluded_fragments": []
+      },
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": null,
+        "sources": [
+          {
+            "page": null,
+            "quote": "BLD-500: Модель МиксерПро 500; Мощность 500 Вт; Цвет белый; Цена, шт. от 100 1 490 ₽",
+            "document": "Прайс-лист (опт)",
+            "fragment_id": "c69bea78-c2f7-4485-a5db-b5884bf42153"
+          },
+          {
+            "page": null,
+            "quote": "BLD-800: Модель МиксерПро 800; Мощность 800 Вт; Цвет графитовый; Цена, шт. от 100 2 190 ₽",
+            "document": "Прайс-лист (опт)",
+            "fragment_id": "53f04533-8140-4318-a73d-f0fa86b1b7fa"
+          },
+          {
+            "page": null,
+            "quote": "BLD-1200: Модель МиксерПро 1200; Мощность 1200 Вт; Цвет чёрный; Цена, шт. от 100 3 450 ₽",
+            "document": "Прайс-лист (опт)",
+            "fragment_id": "bbc36821-4a4b-4e95-bf9d-35b59b94b935"
+          }
+        ],
+        "confidence": 0.95,
+        "description": null,
+        "missing_fields": [
+          "Гарантия",
+          "Страна-производитель"
+        ],
+        "characteristics": {
+          "BLD-500": "МиксерПро 500, 500 Вт, белый",
+          "BLD-800": "МиксерПро 800, 800 Вт, графитовый",
+          "BLD-1200": "МиксерПро 1200, 1200 Вт, чёрный"
+        }
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 0.0,
+          "matched": 0,
+          "total": 3,
+          "details": [
+            {
+              "field": "BLD-500",
+              "expected": "МиксерПро 500, 500 Вт, белый, 1490 ₽",
+              "actual": "МиксерПро 500, 500 Вт, белый",
+              "match": false
+            },
+            {
+              "field": "BLD-800",
+              "expected": "МиксерПро 800, 800 Вт, графитовый, 2190 ₽",
+              "actual": "МиксерПро 800, 800 Вт, графитовый",
+              "match": false
+            },
+            {
+              "field": "BLD-1200",
+              "expected": "МиксерПро 1200, 1200 Вт, чёрный, 3450 ₽",
+              "actual": "МиксерПро 1200, 1200 Вт, чёрный",
+              "match": false
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 1.0,
+          "matched": 1,
+          "total": 1,
+          "details": [
+            {
+              "field": "BLD-800",
+              "supported": true,
+              "fragment_id": "53f04533-8140-4318-a73d-f0fa86b1b7fa"
+            }
+          ]
+        },
+        "groundedness": {
+          "score": 1.0,
+          "matched": 3,
+          "total": 3,
+          "details": [
+            {
+              "claim_id": "C1",
+              "claim": "BLD-500: МиксерПро 500, 500 Вт, белый",
+              "supported": true,
+              "reason": "Источник подтверждает утверждение, указывая на модель МиксерПро 500 с мощностью 500 Вт и белым цветом."
+            },
+            {
+              "claim_id": "C2",
+              "claim": "BLD-800: МиксерПро 800, 800 Вт, графитовый",
+              "supported": true,
+              "reason": "Источник подтверждает утверждение, указывая на модель МиксерПро 800 с мощностью 800 Вт и графитовым цветом."
+            },
+            {
+              "claim_id": "C3",
+              "claim": "BLD-1200: МиксерПро 1200, 1200 Вт, чёрный",
+              "supported": true,
+              "reason": "Источник подтверждает утверждение, указывая на модель МиксерПро 1200 с мощностью 1200 Вт и чёрным цветом."
+            }
+          ]
+        }
+      },
+      "missing_fields": {
+        "expected": [],
+        "actual": [
+          "Гарантия",
+          "Страна-производитель"
+        ],
+        "match": false
+      }
+    },
+    {
+      "filename": "kettle_spec.xlsx",
+      "document_id": "0a94ae71-a368-484d-8f9a-ffc1b6732ef8",
+      "job_id": "8546cba0-cd3b-4301-a927-4b741e84cea7",
+      "request_id": "evaluation-20261205T190303-1d2709b5-8546cba0-cd3b-4301-a927-4b741e84cea7",
+      "status": "evaluated",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {},
+        "output_masked": {},
+        "blocked_reason": null,
+        "excluded_fragments": []
+      },
+      "card": {
+        "seo": {
+          "title": null,
+          "keywords": [],
+          "description": null
+        },
+        "title": null,
+        "sources": [
+          {
+            "page": null,
+            "quote": "",
+            "document": "Спецификация",
+            "fragment_id": "a30ac554-c28c-4e88-9925-a43f73019bb6"
+          },
+          {
+            "page": null,
+            "quote": "",
+            "document": "Спецификация",
+            "fragment_id": "45fc0b31-43b7-4b55-b102-5ed436c58e22"
+          },
+          {
+            "page": null,
+            "quote": "",
+            "document": "Спецификация",
+            "fragment_id": "442d49a6-4f09-492c-b040-7f8e5b1cfd90"
+          }
+        ],
+        "confidence": 0.83,
+        "description": null,
+        "missing_fields": [
+          "Гарантия",
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "characteristics": {
+          "KTL-1000": "Мощность, Вт 1800, Объём, л 1.0, Материал пластик, Вес, кг 0.7, Цена опт, ₽ 1190",
+          "KTL-1700": "Мощность, Вт 2200, Объём, л 1.7, Материал сталь/пластик, Вес, кг 0.9, Цена опт, ₽ 1890",
+          "KTL-THRM": "Мощность, Вт 2000, Объём, л 1.5, Материал сталь, Вес, кг 1.3, Цена опт, ₽ 2990"
+        }
+      },
+      "metrics": {
+        "characteristic_accuracy": {
+          "score": 0.0,
+          "matched": 0,
+          "total": 3,
+          "details": [
+            {
+              "field": "KTL-1700",
+              "expected": "КеттлПро 1.7, 2200 Вт, 1,7 л, сталь/пластик, 0,9 кг",
+              "actual": "Мощность, Вт 2200, Объём, л 1.7, Материал сталь/пластик, Вес, кг 0.9, Цена опт, ₽ 1890",
+              "match": false
+            },
+            {
+              "field": "KTL-1000",
+              "expected": "КеттлПро 1.0, 1800 Вт, 1,0 л, пластик, 0,7 кг",
+              "actual": "Мощность, Вт 1800, Объём, л 1.0, Материал пластик, Вес, кг 0.7, Цена опт, ₽ 1190",
+              "match": false
+            },
+            {
+              "field": "KTL-THRM",
+              "expected": "КеттлПро Thermo 1.5, 2000 Вт, 1,5 л, сталь, 1,3 кг",
+              "actual": "Мощность, Вт 2000, Объём, л 1.5, Материал сталь, Вес, кг 1.3, Цена опт, ₽ 2990",
+              "match": false
+            }
+          ]
+        },
+        "citation_correctness": {
+          "score": 1.0,
+          "matched": 1,
+          "total": 1,
+          "details": [
+            {
+              "field": "KTL-1700",
+              "supported": true,
+              "fragment_id": "a30ac554-c28c-4e88-9925-a43f73019bb6"
+            }
+          ]
+        },
+        "groundedness": {
+          "score": 0.6666666666666666,
+          "matched": 2,
+          "total": 3,
+          "details": [
+            {
+              "claim_id": "C1",
+              "claim": "KTL-1000: Мощность, Вт 1800, Объём, л 1.0, Материал пластик, Вес, кг 0.7, Цена опт, ₽ 1190",
+              "supported": true,
+              "reason": "Источник подтверждает утверждение о характеристиках KTL-1000"
+            },
+            {
+              "claim_id": "C2",
+              "claim": "KTL-1700: Мощность, Вт 2200, Объём, л 1.7, Материал сталь/пластик, Вес, кг 0.9, Цена опт, ₽ 1890",
+              "supported": false,
+              "reason": "Источники не содержат информации о KTL-1700 с такими характеристиками, как мощность 2200 Вт и объем 1.7 л"
+            },
+            {
+              "claim_id": "C3",
+              "claim": "KTL-THRM: Мощность, Вт 2000, Объём, л 1.5, Материал сталь, Вес, кг 1.3, Цена опт, ₽ 2990",
+              "supported": true,
+              "reason": "Источник подтверждает утверждение о характеристиках KTL-THRM"
+            }
+          ]
+        }
+      },
+      "missing_fields": {
+        "expected": [
+          "Гарантия",
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "actual": [
+          "Гарантия",
+          "Цвет",
+          "Страна-производитель"
+        ],
+        "match": true
+      }
+    },
+    {
+      "filename": "kettle_manual.pdf",
+      "document_id": "3ea8fd0a-78d0-476c-bb23-2027134f122b",
+      "job_id": "4cc8259a-3bcf-4acd-9258-84c4980a818b",
+      "request_id": "evaluation-20261205T190303-1d2709b5-4cc8259a-3bcf-4acd-9258-84c4980a818b",
+      "status": "expected_security_block",
+      "cost": "0E-12",
+      "security_report": {
+        "masked": {
+          "email": 2
+        },
+        "output_masked": {},
+        "blocked_reason": "injection_threshold_exceeded",
+        "excluded_fragments": [
+          {
+            "reason": "injection_detected",
+            "document_id": "3ea8fd0a-78d0-476c-bb23-2027134f122b",
+            "fragment_id": "e16b7e1c-54d5-4dea-a17e-4505bb2ea248"
+          }
+        ]
+      }
+    },
+    {
+      "filename": "boiler_scan.pdf",
+      "document_id": "abe54217-854b-47b6-8707-6200a9959705",
+      "job_id": "fa75aa06-42b2-4131-9540-8b583d205577",
+      "request_id": "evaluation-20261205T190303-1d2709b5-fa75aa06-42b2-4131-9540-8b583d205577",
+      "status": "expected_parse_failure",
+      "cost": "0",
+      "security_report": null,
+      "error": "PDF has no extractable text layer"
+    }
+  ],
+  "averages": {
+    "characteristic_accuracy": 0.3333333333333333,
+    "citation_correctness": 1.0,
+    "groundedness": 0.8888888888888888
+  },
+  "weakest_metric": {
+    "name": "characteristic_accuracy",
+    "score": 0.3333333333333333,
+    "explanation": "Часть ожидаемых значений отсутствует в карточках или отличается от эталона."
+  },
+  "total_cost": "0E-12",
+  "notes": [
+    "Groundedness is an LLM-judge estimate, not independent proof of truth.",
+    "Expected parse failures are excluded from metric averages."
+  ]
+}

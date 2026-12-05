@@ -214,15 +214,18 @@ def search_generation_context(
             raise DocumentProcessingError(f"Document {document_id} not found")
         documents.append(document)
     query = hint or " ".join(document.original_filename for document in documents)
-    results = search_service().search(
+    filters = SearchFilters(
+        document_ids=tuple(UUID(document_id) for document_id in document_ids)
+    )
+    service = search_service()
+    results = service.search(
         query=query,
         mode=SearchMode.HYBRID,
-        filters=SearchFilters(
-            document_ids=tuple(UUID(document_id) for document_id in document_ids)
-        ),
+        filters=filters,
         limit=settings.generation_search_limit,
         min_score=None,
     )
+    results += FragmentsRepository().list_for_documents(filters.document_ids)
     context = build_generation_context(
         results,
         max_chars=settings.generation_context_max_chars,

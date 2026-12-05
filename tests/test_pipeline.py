@@ -135,6 +135,10 @@ def test_grounded_generation_uses_aliases_instead_of_uuid() -> None:
     assert "Гарантия" in llm.prompts[0]
     assert "Страна-производитель" in llm.prompts[0]
     assert "missing_fields" in llm.prompts[0]
+    assert "несколько разных артикулов" in llm.prompts[0]
+    assert "Если артикул один" in llm.prompts[0]
+    assert '"Мощность": "800 Вт"' in llm.prompts[0]
+    assert '"BLD-800": "МиксерПро 800, 800 Вт, графитовый, 2190 ₽"' in llm.prompts[0]
 
 
 def test_pipeline_repairs_malformed_json_with_error_feedback() -> None:

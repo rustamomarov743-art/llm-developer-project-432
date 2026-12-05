@@ -3,8 +3,10 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 
+import pytest
 from temporalio import activity
-from temporalio.client import WorkflowHandle
+from temporalio.client import WorkflowFailureError, WorkflowHandle
+from temporalio.exceptions import ApplicationError
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
@@ -306,3 +308,56 @@ def test_grounded_workflow_stops_at_security_review_with_safe_report() -> None:
     assert statuses == ["parsing", "indexing", "searching", "security_review"]
     assert results == [None]
     assert reports == [blocked_report]
+
+
+def test_grounded_workflow_preserves_document_processing_error() -> None:
+    statuses: list[str] = []
+    errors: list[str | None] = []
+
+    @activity.defn(name="update_job_status")
+    def update_job_status(
+        job_id: str,
+        status: str,
+        result: dict | None = None,
+        review_comments: list[str] | None = None,
+        error: str | None = None,
+        revision_count: int | None = None,
+        request_id: str | None = None,
+        security_report: dict | None = None,
+    ) -> None:
+        statuses.append(status)
+        if status == "failed":
+            errors.append(error)
+
+    @activity.defn(name="parse_documents")
+    def parse_documents(document_ids: list[str], request_id: str | None = None) -> None:
+        raise ApplicationError(
+            "PDF has no extractable text layer",
+            type="DocumentProcessingError",
+            non_retryable=True,
+        )
+
+    async def scenario() -> None:
+        async with await WorkflowEnvironment.start_time_skipping() as env:
+            task_queue = f"test-{uuid.uuid4()}"
+            with ThreadPoolExecutor() as executor:
+                async with Worker(
+                    env.client,
+                    task_queue=task_queue,
+                    workflows=[CardGenerationWorkflow],
+                    activities=[update_job_status, parse_documents],
+                    activity_executor=executor,
+                ):
+                    handle = await env.client.start_workflow(
+                        CardGenerationWorkflow.run,
+                        args=[str(uuid.uuid4()), "", [str(DOCUMENT_ID)], "Скан"],
+                        id=f"test-{uuid.uuid4()}",
+                        task_queue=task_queue,
+                    )
+                    with pytest.raises(WorkflowFailureError):
+                        await handle.result()
+
+    asyncio.run(scenario())
+
+    assert statuses == ["parsing", "failed"]
+    assert errors == ["PDF has no extractable text layer"]

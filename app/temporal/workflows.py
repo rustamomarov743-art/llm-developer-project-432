@@ -90,8 +90,16 @@ class CardGenerationWorkflow:
             if document_ids:
                 return await self._run_grounded(job_id, document_ids, hint, request_id)
             return await self._run(job_id, text, request_id)
-        except Exception:
+        except Exception as error:
             self._state = "failed"
+            reason = "Generation failed"
+            if isinstance(error, ActivityError):
+                cause = error.cause
+                if (
+                    isinstance(cause, ApplicationError)
+                    and cause.type == "DocumentProcessingError"
+                ):
+                    reason = cause.message
             await workflow.execute_activity(
                 activities.update_job_status,
                 args=[
@@ -99,7 +107,7 @@ class CardGenerationWorkflow:
                     "failed",
                     None,
                     None,
-                    "Generation failed",
+                    reason,
                     None,
                     request_id,
                 ],

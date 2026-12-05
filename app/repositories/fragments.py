@@ -98,6 +98,21 @@ class FragmentsRepository:
         fragments = [CitedFragment(**row) for row in rows]
         return {fragment.fragment_id: fragment for fragment in fragments}
 
+    def list_for_documents(self, document_ids: tuple[UUID, ...]) -> list[SearchResult]:
+        if not document_ids:
+            return []
+        with connection() as conn, conn.cursor(row_factory=dict_row) as cursor:
+            rows = cursor.execute(
+                f"""
+                SELECT {_RESULT_COLUMNS}, 0.0::float AS score
+                FROM document_fragments f
+                WHERE f.document_id = ANY(%s)
+                ORDER BY f.document_id, f.position
+                """,
+                (list(document_ids),),
+            ).fetchall()
+        return [SearchResult(**row) for row in rows]
+
     def list_existing_ids(self, fragment_ids: list[UUID]) -> set[UUID]:
         if not fragment_ids:
             return set()

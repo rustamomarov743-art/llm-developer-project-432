@@ -26,6 +26,9 @@ run = "uv run python -m app.services.index_documents"
 [tasks.eval]
 run = "uv run python -m evals.run"
 
+[tasks.eval-full]
+run = "uv run python -m evals.run --full"
+
 [tasks.infra]
 run = "docker compose up -d"
 
