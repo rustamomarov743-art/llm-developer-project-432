@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     search_vector_threshold: float = Field(default=0.40, ge=-1, le=1)
     search_fulltext_threshold: float = Field(default=0.01, ge=0)
     search_hybrid_threshold: float = Field(default=0.016, ge=0)
+    retrieval_top_k: int = Field(default=5, gt=0)
+    retrieval_threshold: float = Field(default=0.35, ge=-1, le=1)
     generation_context_max_chars: int = Field(default=12_000, gt=0)
     generation_search_limit: int = Field(default=20, ge=1, le=50)
     security_injection_threshold: float = Field(default=0.5, gt=0, le=1)
