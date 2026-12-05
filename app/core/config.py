@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,6 +28,13 @@ class Settings(BaseSettings):
     document_max_upload_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     document_chunk_size: int = Field(default=1200, gt=0)
     document_chunk_overlap: int = Field(default=200, ge=0)
+    embedding_model: str = "google/embeddinggemma-300m"
+    embedding_dimension: int = Field(default=768, gt=0)
+    embedding_batch_size: int = Field(default=32, gt=0)
+    embedding_device: Literal["auto", "cpu", "cuda"] = "auto"
+    search_vector_threshold: float = Field(default=0.40, ge=-1, le=1)
+    search_fulltext_threshold: float = Field(default=0.01, ge=0)
+    search_hybrid_threshold: float = Field(default=0.016, ge=0)
 
 
 settings = Settings()

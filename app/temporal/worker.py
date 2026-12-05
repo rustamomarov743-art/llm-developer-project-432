@@ -9,6 +9,7 @@ from app.core.logging import setup_logging
 from app.temporal.activities import (
     extract_facts,
     generate_card,
+    index_document,
     process_document,
     review_card,
     update_document_status,
@@ -30,6 +31,7 @@ async def run_worker() -> None:
                 activities=[
                     update_document_status,
                     process_document,
+                    index_document,
                     update_job_status,
                     extract_facts,
                     generate_card,

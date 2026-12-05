@@ -130,7 +130,7 @@ class DocumentsRepository:
             row = cursor.execute(
                 """
                 UPDATE documents
-                SET status = 'indexed', error = NULL, updated_at = now()
+                SET status = 'parsing', error = NULL, updated_at = now()
                 WHERE id = %s
                 RETURNING id
                 """,

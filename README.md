@@ -60,11 +60,30 @@ lms server start -p 1234
 lms load qwen2.5-0.5b-instruct --identifier local-model -y
 ```
 
-Адрес и другие параметры клиента настраиваются в `.env`; автоматические тесты не обращаются к модели.
+Адрес и другие параметры клиента настраиваются в `.env`; автоматические тесты не обращаются ни к LLM, ни к модели эмбеддингов.
 
 Синхронная генерация выполняется через `POST /generate`. Асинхронная — через `POST /jobs` с обязательным заголовком `Idempotency-Key`; состояние доступно по `GET /jobs/{job_id}`. Черновик подтверждается или отклоняется через `POST /workflows/{job_id}/confirm` и `POST /workflows/{job_id}/reject`.
 
-Документы загружаются через `POST /documents` с полем `file` в `multipart/form-data`. Поддерживаются PDF, DOCX и XLSX размером до 10 МиБ; повтор файла с тем же содержимым возвращает исходный документ. Файлы сохраняются в `data/uploads/`, состояние и счётчик фрагментов доступны по `GET /documents/{document_id}`. Обработка выполняется тем же `mise run worker`: документ проходит состояния `new`, `parsing`, `indexed` либо получает `failed` с причиной. PDF без текстового слоя не проходит OCR и завершается отказом. Размер и перекрытие фрагментов настраиваются через `DOCUMENT_CHUNK_SIZE` и `DOCUMENT_CHUNK_OVERLAP`.
+Документы загружаются через `POST /documents` с полем `file` в `multipart/form-data`. Поддерживаются PDF, DOCX и XLSX размером до 10 МиБ; повтор файла с тем же содержимым возвращает исходный документ. Файлы сохраняются в `data/uploads/`, состояние и счётчик фрагментов доступны по `GET /documents/{document_id}`. Обработка выполняется тем же `mise run worker`: после разбора отдельная activity вычисляет эмбеддинги, затем документ получает состояние `indexed` либо `failed` с причиной. PDF без текстового слоя не проходит OCR и завершается отказом. Размер и перекрытие фрагментов настраиваются через `DOCUMENT_CHUNK_SIZE` и `DOCUMENT_CHUNK_OVERLAP`.
+
+Локальные эмбеддинги вычисляет `google/embeddinggemma-300m` через `sentence-transformers`. Модель скачивается один раз в кеш Hugging Face. Доступ к ней нужно один раз разрешить на [странице модели](https://huggingface.co/google/embeddinggemma-300m) и выполнить `uv run hf auth login` с read-token. `EMBEDDING_DEVICE=auto` выбирает CUDA при её доступности в PyTorch, иначе CPU; для CUDA нужен соответствующий вариант PyTorch. Размер пачки задаёт `EMBEDDING_BATCH_SIZE`.
+
+Команда досчёта обрабатывает отсутствующие и устаревшие векторы и при повторном запуске ничего не пересчитывает:
+
+```bash
+mise run index-documents
+```
+
+Поиск доступен через `GET /search` в режимах `vector`, `fulltext` и `hybrid`:
+
+```bash
+curl --get http://localhost:8000/search \
+  --data-urlencode "q=мотор 800 Вт" \
+  --data-urlencode "mode=hybrid" \
+  --data-urlencode "limit=10"
+```
+
+Поддерживаются фильтры `document_id`, `article`, `brand`, `page`, `section` и переопределение порога через `min_score`. Настроенные пороги находятся в `.env`; измерения и обоснование записаны в [ADR-0002](docs/adr/0002-local-hybrid-search.md).
 
 Первый запуск миграций выводит `Applied 001_enable_vector.sql`, повторный — `No new migrations`. Проверки состояния:
 

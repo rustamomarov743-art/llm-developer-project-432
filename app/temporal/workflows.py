@@ -32,6 +32,18 @@ class DocumentProcessingWorkflow:
                 start_to_close_timeout=timedelta(minutes=5),
                 retry_policy=retry,
             )
+            await workflow.execute_activity(
+                activities.index_document,
+                document_id,
+                start_to_close_timeout=timedelta(minutes=30),
+                retry_policy=retry,
+            )
+            await workflow.execute_activity(
+                activities.update_document_status,
+                args=[document_id, "indexed"],
+                start_to_close_timeout=timedelta(seconds=30),
+                retry_policy=retry,
+            )
             return "indexed"
         except ActivityError as error:
             reason = "Document processing failed"

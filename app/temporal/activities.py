@@ -9,10 +9,12 @@ from app.repositories.documents import DocumentsRepository
 from app.repositories.jobs import JobsRepository
 from app.services.document_processing import DocumentProcessor
 from app.services.documents import DocumentService
+from app.services.indexing import IndexingService, create_indexing_service
 from app.services.pipeline import CardPipeline, ReviewResult
 
 logger = structlog.get_logger()
 _pipeline: CardPipeline | None = None
+_indexing_service: IndexingService | None = None
 
 
 def log_activity(event: str, stage: str) -> None:
@@ -85,6 +87,13 @@ def update_job_status(
     )
 
 
+def indexing_service() -> IndexingService:
+    global _indexing_service
+    if _indexing_service is None:
+        _indexing_service = create_indexing_service()
+    return _indexing_service
+
+
 @activity.defn
 def update_document_status(
     document_id: str, status: str, error: str | None = None
@@ -101,3 +110,8 @@ def process_document(document_id: str) -> None:
             chunk_overlap=settings.document_chunk_overlap,
         ),
     ).process(UUID(document_id))
+
+
+@activity.defn
+def index_document(document_id: str) -> None:
+    indexing_service().index_pending(UUID(document_id))
