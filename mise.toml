@@ -17,6 +17,9 @@ run = "uv run python -m app.core.migrate"
 [tasks.api]
 run = "uv run uvicorn app.main:app --reload --port 8000"
 
+[tasks.worker]
+run = "uv run python -m app.temporal.worker"
+
 [tasks.infra]
 run = "docker compose up -d"
 

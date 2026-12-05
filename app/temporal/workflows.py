@@ -1,0 +1,132 @@
+from datetime import timedelta
+
+from temporalio import workflow
+from temporalio.common import RetryPolicy
+
+with workflow.unsafe.imports_passed_through():
+    from app.services.pipeline import ReviewResult
+    from app.temporal import activities
+
+
+@workflow.defn
+class CardGenerationWorkflow:
+    def __init__(self) -> None:
+        self._state = "pending"
+        self._decision: str | None = None
+
+    @workflow.run
+    async def run(self, job_id: str, text: str) -> str:
+        try:
+            return await self._run(job_id, text)
+        except Exception:
+            self._state = "failed"
+            await workflow.execute_activity(
+                activities.update_job_status,
+                args=[job_id, "failed", None, None, "Generation failed", None],
+                start_to_close_timeout=timedelta(seconds=30),
+                retry_policy=RetryPolicy(maximum_attempts=3),
+            )
+            raise
+
+    async def _run(self, job_id: str, text: str) -> str:
+        retry = RetryPolicy(
+            maximum_attempts=3,
+            initial_interval=timedelta(seconds=1),
+            maximum_interval=timedelta(seconds=30),
+            non_retryable_error_types=["NonRetryableLLMError"],
+        )
+        model_timeout = timedelta(minutes=10)
+        status_timeout = timedelta(seconds=30)
+
+        self._state = "extracting"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        facts = await workflow.execute_activity(
+            activities.extract_facts,
+            text,
+            start_to_close_timeout=model_timeout,
+            retry_policy=retry,
+        )
+
+        self._state = "generating"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        card = await workflow.execute_activity(
+            activities.generate_card,
+            args=[facts, None, []],
+            start_to_close_timeout=model_timeout,
+            retry_policy=retry,
+        )
+
+        revision_count = 0
+        while True:
+            self._state = "reviewing"
+            await workflow.execute_activity(
+                activities.update_job_status,
+                args=[job_id, self._state],
+                start_to_close_timeout=status_timeout,
+                retry_policy=retry,
+            )
+            review: ReviewResult = await workflow.execute_activity(
+                activities.review_card,
+                args=[facts, card],
+                start_to_close_timeout=model_timeout,
+                retry_policy=retry,
+            )
+            if review.decision == "approved" or revision_count == 3:
+                break
+
+            revision_count += 1
+            self._state = "generating"
+            await workflow.execute_activity(
+                activities.update_job_status,
+                args=[job_id, self._state],
+                start_to_close_timeout=status_timeout,
+                retry_policy=retry,
+            )
+            card = await workflow.execute_activity(
+                activities.generate_card,
+                args=[facts, card, review.comments],
+                start_to_close_timeout=model_timeout,
+                retry_policy=retry,
+            )
+
+        self._state = "awaiting_confirmation"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state, card, review.comments, None, revision_count],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        await workflow.wait_condition(lambda: self._decision is not None)
+
+        self._state = "completed" if self._decision == "confirm" else "rejected"
+        await workflow.execute_activity(
+            activities.update_job_status,
+            args=[job_id, self._state],
+            start_to_close_timeout=status_timeout,
+            retry_policy=retry,
+        )
+        return self._state
+
+    @workflow.signal
+    def confirm(self) -> None:
+        if self._state == "awaiting_confirmation":
+            self._decision = "confirm"
+
+    @workflow.signal
+    def reject(self) -> None:
+        if self._state == "awaiting_confirmation":
+            self._decision = "reject"
+
+    @workflow.query
+    def current_state(self) -> str:
+        return self._state

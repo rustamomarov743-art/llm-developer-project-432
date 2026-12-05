@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app.core.db import close_pool, open_pool
 from app.core.logging import setup_logging
-from app.routers import health
+from app.routers import generate, health, jobs, workflows
 
 
 @asynccontextmanager
@@ -19,3 +19,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="product-card-generator", lifespan=lifespan)
 app.include_router(health.router)
+app.include_router(generate.router)
+app.include_router(jobs.router)
+app.include_router(workflows.router)

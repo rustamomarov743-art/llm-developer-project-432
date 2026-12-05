@@ -8,6 +8,16 @@ class Settings(BaseSettings):
     db_pool_min_size: int = 1
     db_pool_max_size: int = 10
     db_connection_timeout: float = 2.0
+    llm_base_url: str = "http://localhost:1234/v1"
+    llm_api_key: str = "lm-studio"
+    llm_model: str = "local-model"
+    llm_timeout_seconds: float = 120.0
+    llm_max_attempts: int = 3
+    llm_retry_initial_delay_seconds: float = 0.5
+    llm_retry_max_delay_seconds: float = 4.0
+    temporal_address: str = "localhost:7233"
+    temporal_namespace: str = "default"
+    temporal_task_queue: str = "product-card-generator"
 
 
 settings = Settings()

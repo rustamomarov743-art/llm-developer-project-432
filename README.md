@@ -44,12 +44,25 @@ mise run ps
 
 Temporal UI доступен на http://localhost:8233. Данные PostgreSQL сохраняются в именованном volume.
 
-Примените миграции и запустите API:
+Примените миграции, запустите API и в отдельном терминале — worker Temporal:
 
 ```bash
 mise run migrate
 mise run api
+mise run worker
 ```
+
+Для обращения к модели запустите локальный сервер LM Studio на порту `1234` и укажите загруженную модель в `LLM_MODEL`. Для проверки использовалась небольшая Qwen2.5 0.5B Instruct; следующие команды загружают её под идентификатором `local-model` из `.env.example`:
+
+```bash
+lms get https://huggingface.co/lmstudio-community/Qwen2.5-0.5B-Instruct-GGUF --gguf -y
+lms server start -p 1234
+lms load qwen2.5-0.5b-instruct --identifier local-model -y
+```
+
+Адрес и другие параметры клиента настраиваются в `.env`; автоматические тесты не обращаются к модели.
+
+Синхронная генерация выполняется через `POST /generate`. Асинхронная — через `POST /jobs` с обязательным заголовком `Idempotency-Key`; состояние доступно по `GET /jobs/{job_id}`. Черновик подтверждается или отклоняется через `POST /workflows/{job_id}/confirm` и `POST /workflows/{job_id}/reject`.
 
 Первый запуск миграций выводит `Applied 001_enable_vector.sql`, повторный — `No new migrations`. Проверки состояния:
 
